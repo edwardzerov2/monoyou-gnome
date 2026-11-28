@@ -1,0 +1,8 @@
+{
+  "uuid": "workspace-preview-borders@monoyou.local",
+  "name": "Workspace Preview Borders",
+  "description": "Adjust the corners and borders of workspace previews in Activities and the app grid.",
+  "shell-version": ["51"],
+  "settings-schema": "org.gnome.shell.extensions.workspace-preview-borders",
+  "version": 2
+}

@@ -1,0 +1,16 @@
+{
+  "default": {
+    "infobar_bg_color": "alpha(@theme_selected_bg_color_breeze,0.2)",
+    "infobar_warning_bg_color": "alpha(@warning_color_breeze,0.2)",
+    "infobar_error_bg_color": "alpha(@error_color_breeze,0.2)",
+    "selected_tab_bg_color": "alpha(@theme_base_color_breeze,0.8)",
+    "tabbar_bg_color": "rgba(0, 0, 0, 0.13)"
+  },
+  "dark": {
+    "infobar_bg_color": "alpha(@theme_selected_bg_color_breeze,0.15)",
+    "infobar_warning_bg_color": "alpha(@warning_color_breeze,0.15)",
+    "infobar_error_bg_color": "alpha(@error_color_breeze,0.15)",
+    "selected_tab_bg_color": "alpha(@theme_base_color_breeze,0.6)",
+    "tabbar_bg_color": "rgba(0, 0, 0, 0.2)"
+  }
+}
