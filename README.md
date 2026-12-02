@@ -18,15 +18,27 @@ The design prioritizes simplicity and consistency across desktop environments an
 
 ### Cold
 
-![Cold](assets/previews/cold.png)
+![MonoYou Cold preview 1](assets/cold/01.png)
+
+![MonoYou Cold preview 2](assets/cold/02.png)
+
+![MonoYou Cold preview 3](assets/cold/03.png)
 
 ### Neutral
 
-![Neutral](assets/previews/neutral.png)
+![MonoYou Neutral preview 1](assets/neutral/01.png)
+
+![MonoYou Neutral preview 2](assets/neutral/02.png)
+
+![MonoYou Neutral preview 3](assets/neutral/03.png)
 
 ### Warm
 
-![Warm](assets/previews/warm.png)
+![MonoYou Warm preview 1](assets/warm/01.png)
+
+![MonoYou Warm preview 2](assets/warm/02.png)
+
+![MonoYou Warm preview 3](assets/warm/03.png)
 
 ## Components
 
