@@ -2,7 +2,9 @@
 """Build portable MonoYou theme directories and ZIPs from shared templates and palettes."""
 
 import argparse
+import fcntl
 import json
+import os
 import re
 import shutil
 from pathlib import Path
@@ -27,7 +29,7 @@ def render(template, destination, colors):
     def resolve(match):
         token = match[1]
         if token not in colors:
-            raise ValueError(f"{template}: token ausente na paleta: {token}")
+            raise ValueError(f"{template}: missing palette token: {token}")
         return colors[token]
 
     destination.write_text(TOKEN.sub(resolve, css), encoding="utf-8")
@@ -38,7 +40,7 @@ def build_variant(output, variant, gtk_only):
     for token, (base, opacity) in load_json(SOURCE / "alpha-colors.json").items():
         shade = colors[base]
         if not re.fullmatch(r"#[0-9a-fA-F]{6}", shade):
-            raise ValueError(f"{variant}: valor hexadecimal inválido para {base}: {shade}")
+            raise ValueError(f"{variant}: invalid hexadecimal color for {base}: {shade}")
         red, green, blue = (int(shade[i:i + 2], 16) for i in (1, 3, 5))
         colors[token] = f"rgba({red}, {green}, {blue}, {opacity})"
 
@@ -63,23 +65,96 @@ def build_variant(output, variant, gtk_only):
             render(template, destination / template.name, colors)
 
 
+def xdg_path(variable, default):
+    path = Path(os.environ.get(variable, ""))
+    return path if path.is_absolute() else Path.home() / default
+
+
+def install_local(stage, gtk_only):
+    target = xdg_path("XDG_DATA_HOME", ".local/share") / "themes"
+    state = xdg_path("XDG_STATE_HOME", ".local/state") / "monoyou"
+    lock = state / ".lock"
+    if state.is_symlink() or lock.is_symlink():
+        raise ValueError(f"Invalid MonoYou state directory: {state}")
+    state.mkdir(parents=True, exist_ok=True)
+    with lock.open("a") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        registry = state / "gnome/installed.json"
+        tracked = load_json(registry) if registry.exists() else {}
+        kinds = ("gtk",) if gtk_only else ("gtk", "shell")
+        for source in stage.iterdir():
+            variant = source.name.split("-")[1].lower()
+            if any(f"{kind}-{variant}" in tracked for kind in kinds):
+                raise ValueError(
+                    f"{source.name} is managed by the release installer. "
+                    "Use separate XDG data and state directories for local builds."
+                )
+            if not registry.exists() and (target / source.name / ".monoyou-version").is_file():
+                raise ValueError(f"{source.name} has a release version marker.")
+        install_themes(stage, target)
+    return target
+
+
+def install_themes(stage, target):
+    target.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(prefix=".monoyou-local-", dir=target) as temp:
+        staging = Path(temp)
+        replacements = []
+        for source in sorted(stage.iterdir()):
+            destination = target / source.name
+            if destination.is_symlink() or (destination.exists() and not destination.is_dir()):
+                raise ValueError(f"Invalid theme directory: {destination}")
+            candidate = staging / source.name
+            if destination.exists():
+                shutil.copytree(destination, candidate, symlinks=True)
+            else:
+                candidate.mkdir()
+            for component in source.iterdir():
+                subtree = candidate / component.name
+                if subtree.is_symlink() or subtree.is_file():
+                    subtree.unlink()
+                elif subtree.exists():
+                    shutil.rmtree(subtree)
+                shutil.copytree(component, subtree, symlinks=True)
+            replacements.append((destination, candidate, candidate.with_suffix(".previous")))
+
+        applied = []
+        try:
+            for destination, candidate, previous in replacements:
+                if destination.exists():
+                    destination.rename(previous)
+                applied.append((destination, candidate, previous))
+                candidate.rename(destination)
+        except BaseException:
+            for destination, candidate, previous in reversed(applied):
+                if not candidate.exists():
+                    destination.rename(candidate)
+                if previous.exists():
+                    previous.rename(destination)
+            raise
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--variant", choices=(*VARIANTS, "all"), default="all")
     parser.add_argument("--gtk-only", action="store_true")
     target = parser.add_mutually_exclusive_group(required=True)
-    target.add_argument("--zip", type=Path, metavar="ARQUIVO")
-    target.add_argument("--directory", type=Path, metavar="PASTA")
+    target.add_argument("--zip", type=Path, metavar="FILE")
+    target.add_argument("--directory", type=Path, metavar="DIR")
+    target.add_argument("--install", action="store_true", help="Install the build into the user theme directory.")
     args = parser.parse_args()
     variants = VARIANTS if args.variant == "all" else (args.variant,)
-    destination = (args.zip or args.directory).absolute()
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(prefix=".monoyou-build-", dir=destination.parent) as temp:
+    destination = None if args.install else (args.zip or args.directory).absolute()
+    if destination:
+        destination.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(prefix=".monoyou-build-", dir=destination.parent if destination else None) as temp:
         stage = Path(temp) / "themes"
         stage.mkdir()
         for variant in variants:
             build_variant(stage, variant, args.gtk_only)
-        if args.zip:
+        if args.install:
+            destination = install_local(stage, args.gtk_only)
+        elif args.zip:
             archive = Path(temp) / "build.zip"
             with ZipFile(archive, "w", ZIP_DEFLATED) as bundle:
                 for path in sorted(stage.rglob("*")):
@@ -88,10 +163,13 @@ def main():
             archive.replace(destination)
         else:
             if destination.exists() or destination.is_symlink():
-                parser.error(f"A pasta de saída já existe: {destination}")
+                parser.error(f"Output directory already exists: {destination}")
             stage.rename(destination)
     print(destination)
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except (OSError, ValueError) as exc:
+        raise SystemExit(f"Error: {exc}")

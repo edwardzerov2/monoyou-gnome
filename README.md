@@ -4,6 +4,16 @@ A minimal monochromatic theme for GTK 3, GTK 4 and GNOME Shell, based on the [Mo
 
 Available in three tonal variants: **Cold**, **Neutral** and **Warm**.
 
+## Design
+
+MonoYou follows a minimal visual language focused on monochromatic colors, subtle borders, rounded corners and visual consistency.
+
+- **Cold** — Cool monochromatic tones.
+- **Neutral** — Balanced grayscale tones.
+- **Warm** — Warm monochromatic tones.
+
+The design prioritizes simplicity and consistency across desktop environments and applications.
+
 ## Previews
 
 ### Cold
@@ -22,82 +32,195 @@ Available in three tonal variants: **Cold**, **Neutral** and **Warm**.
 
 | Component | Description | Repository | Status |
 |---|---|---|---|
-| [GTK 3 Theme](src/gtk-3.0/) | A minimal monochromatic theme for GTK 3 applications. | MonoYou GNOME | Available |
-| [GTK 4 Theme](src/gtk-4.0/) | A minimal monochromatic theme for GTK 4 applications. | MonoYou GNOME | Available |
-| Libadwaita Override | An optional GTK 4 configuration override for libadwaita applications. | MonoYou GNOME | Available |
-| [GNOME Shell Theme](src/gnome-shell/) | A monochromatic Shell theme with a compact top bar. | MonoYou GNOME | Available |
-| [Workspace Preview Borders](extensions/workspace-preview-borders@monoyou.local/) | Configurable borders and corner radius for workspace previews. | MonoYou GNOME | Available |
-| Cursor Themes | Monochromatic and semantic cursor themes. | [MonoYou Cursors](https://github.com/edwardzerov2/monoyou-cursors) | Available |
+| GTK 3 Theme | Monochromatic GTK 3 application theme. | [Source](src/gtk-3.0/) | Available |
+| GTK 4 Theme | Monochromatic GTK 4 application theme. | [Source](src/gtk-4.0/) | Available |
+| GNOME Shell Theme | Monochromatic Shell theme with a compact top bar. | [Source](src/gnome-shell/) | Available |
+| Libadwaita Override | Optional GTK 4 configuration override. | MonoYou GNOME | Available |
+| Workspace Preview Borders | Configurable workspace preview borders and corner radius. | [Source](extensions/workspace-preview-borders@monoyou.local/) | Available |
+| Cursor Themes | Original and Semantic cursor themes. | [MonoYou Cursors](https://github.com/edwardzerov2/monoyou-cursors) | Available |
 | Folder Icons | Papirus-based monochromatic folder icons. | [MonoYou Folders](https://github.com/edwardzerov2/monoyou-folders) | Available |
 
 External components are maintained independently within the MonoYou ecosystem.
 
 ## Installation
 
-### Requirements
+### Interactive installer
+
+Run the following command in a terminal:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/edwardzerov2/monoyou-gnome/main/install.sh | bash
+```
+
+Select your preferred tonal variant.
+
+The installer includes the following core components:
+
+- GTK 3 Theme
+- GTK 4 Theme
+- GNOME Shell Theme
+
+The following components are optional:
+
+- Libadwaita Override
+- Cursor Themes
+- Folder Icons
+- Workspace Preview Borders
+
+Cursor themes are available in two editions:
+
+- **Original** — Fully monochromatic cursors.
+- **Semantic** — Monochromatic cursors with muted colors for status badges.
+
+All tonal components follow the selected variant.
+
+The installer retrieves packages from the latest stable releases of their respective repositories, tracks installed versions, validates archives and supports transactional installation with rollback.
+
+Existing unmanaged installations are backed up before replacement upon confirmation.
+
+#### Requirements
 
 - Bash
-- Python 3.9 or newer
-- GNOME Tweaks
-- User Themes extension for GNOME Shell customization
-- `curl` and `tar` for optional icon and cursor downloads
-- Papirus-Dark for MonoYou Folders
+- curl
+- GNU tar
+- gzip
+- flock
+- Standard Linux utilities
 
-### Interactive Installation
+MonoYou Folder Icons use Papirus-Dark as a fallback. Install Papirus separately if needed.
 
-Run the installer from the repository:
+No root privileges are required.
 
-```sh
-./install.sh
+### Manual installation
+
+#### From release
+
+Download the desired packages from the [Releases](https://github.com/edwardzerov2/monoyou-gnome/releases) page and extract their contents into the corresponding directories.
+
+| Component | Default destination |
+|---|---|
+| GTK and GNOME Shell Themes | `~/.local/share/themes/` |
+| Workspace Preview Borders | `~/.local/share/gnome-shell/extensions/` |
+| Cursor Themes | `~/.local/share/icons/` |
+| Folder Icons | `~/.local/share/icons/` |
+
+Cursor themes and folder icons are distributed through their respective repositories.
+
+#### Local build
+
+Clone the repository:
+
+```bash
+git clone https://github.com/edwardzerov2/monoyou-gnome.git
+cd monoyou-gnome
 ```
 
-The installer supports individual variants or all three variants, with options for GTK and Shell, GTK only, or extras only.
+Build and install all variants:
 
-Optional extras include MonoYou Folders, MonoYou Cursors and Workspace Preview Borders.
-
-### Manual Options
-
-Build and install all three GTK themes:
-
-```sh
-./install.sh --variant all --gtk-only
+```bash
+bash setup.sh
 ```
 
-Install Warm with its Shell theme and libadwaita override:
+To build and install a specific variant:
 
-```sh
-./install.sh --variant warm --libadwaita warm
+```bash
+bash setup.sh --theme VARIANT
 ```
 
-Install Cold folder icons and both cursor editions:
+Replace `VARIANT` with `cold`, `neutral`, `warm` or `all`.
 
-```sh
-./install.sh --variant cold --extras-only --icons --cursors
-```
+Available options:
 
-Install the Workspace Preview Borders extension:
+| Option | Description |
+|---|---|
+| `-t`, `--theme` | Select a tonal variant. |
+| `-l`, `--libadwaita` | Apply the libadwaita override. |
+| `--gtk-only` | Build and install GTK without GNOME Shell. |
+| `-h`, `--help` | Display available options. |
 
-```sh
-./install.sh --extras-only --extension
-```
+The libadwaita override requires a single tonal variant.
 
-### Applying the Theme
+Local builds require Python 3.9 or newer.
 
-Open GNOME Tweaks and select the desired variant under **Appearance → Legacy Applications** or **Shell**.
+### Applying themes
+
+Open GNOME Tweaks and select the desired theme under **Appearance**.
+
+Available theme names:
 
 - `MonoYou-Cold-Compact`
 - `MonoYou-Neutral-Compact`
 - `MonoYou-Warm-Compact`
 
-The Shell theme selector requires the User Themes extension.
+Applying a GNOME Shell theme requires the User Themes extension.
 
-### Libadwaita
+## Component Management
 
-The optional libadwaita override applies the selected palette to the user's GTK 4 configuration.
+The release installer also provides commands for managing individual components.
 
-When replacing an existing configuration, the installer creates a backup and prints its location.
+Clone the repository or download `install.sh` before running these commands.
 
-Flatpak applications may require separate theme access.
+| Command | Description |
+|---|---|
+| `bash install.sh --help` | Display available commands. |
+| `bash install.sh --inventory` | Display installed components, versions and health status. |
+| `bash install.sh --operate install COMPONENT` | Install a component. |
+| `bash install.sh --operate update COMPONENT` | Update a component. |
+| `bash install.sh --operate repair COMPONENT` | Repair a component. |
+| `bash install.sh --operate uninstall COMPONENT` | Remove a managed component. |
+| `bash install.sh --override VARIANT` | Apply the libadwaita override. |
+| `bash install.sh --override restore` | Restore the original GTK 4 configuration. |
+
+### Component identifiers
+
+| Component | Identifier |
+|---|---|
+| GTK 3 and GTK 4 | `gtk-VARIANT` |
+| GNOME Shell | `shell-VARIANT` |
+| Folder Icons | `folders-VARIANT` |
+| Original Cursors | `cursors-VARIANT` |
+| Semantic Cursors | `semantic-VARIANT` |
+| Workspace Preview Borders | `borders` |
+
+Replace `VARIANT` with `cold`, `neutral` or `warm`.
+
+Multiple components can be managed in a single command:
+
+```bash
+bash install.sh --operate update gtk-neutral shell-neutral
+```
+
+Updates never automatically downgrade installed components. Repair reinstalls the recorded release and requests confirmation before using a different release if the original package is unavailable.
+
+Managed installations preserve locally added files outside the recorded package paths.
+
+Installation records and backups are stored under `$XDG_STATE_HOME/monoyou/`, which defaults to `~/.local/state/monoyou/`.
+
+## Libadwaita Override
+
+The optional libadwaita override applies the selected GTK 4 theme to libadwaita applications.
+
+The original configuration is backed up before the first application and preserved across updates and variant changes.
+
+To apply an installed variant:
+
+```bash
+bash install.sh --override VARIANT
+```
+
+To restore the original configuration:
+
+```bash
+bash install.sh --override restore
+```
+
+The override manages the following entries under `$XDG_CONFIG_HOME/gtk-4.0/`:
+
+- `gtk.css`
+- `gtk-dark.css`
+- `monoyou-assets`
+
+Flatpak applications may require additional theme access.
 
 ## Workspace Preview Borders
 
@@ -105,33 +228,25 @@ An optional GNOME Shell extension designed to complement the MonoYou Shell theme
 
 The extension provides configurable borders and corner radius for workspace previews in Activities and the app grid.
 
-After installation, sign out and back in, then enable Workspace Preview Borders through the Extensions application.
+After installation, sign out and back in, then enable **Workspace Preview Borders** through the Extensions application.
 
-## Build from Source
+## Development
 
-The GTK and Shell themes are generated from shared templates, assets and color palettes.
+GTK and GNOME Shell themes are generated from shared templates, assets and color palettes.
 
-Build a release ZIP containing all three variants:
+| Path | Description |
+|---|---|
+| [`palettes/`](palettes/) | Tonal palette definitions. |
+| [`src/alpha-colors.json`](src/alpha-colors.json) | Shared transparency definitions. |
+| [`src/assets/`](src/assets/) | Shared GTK assets. |
+| [`src/gtk-3.0/`](src/gtk-3.0/) | GTK 3 theme source. |
+| [`src/gtk-4.0/`](src/gtk-4.0/) | GTK 4 theme source. |
+| [`src/gnome-shell/`](src/gnome-shell/) | GNOME Shell theme source. |
+| [`extensions/`](extensions/) | GNOME Shell extensions. |
 
-```sh
-./build.py --zip dist/MonoYou-GNOME.zip
-```
+Use `setup.sh` to build and test local changes.
 
-Build only the Neutral GTK theme:
-
-```sh
-./build.py --variant neutral --gtk-only --directory dist/neutral-gtk
-```
-
-The release ZIP contains ready-to-copy theme directories.
-
-For manual installation, extract the theme directories into:
-
-```text
-~/.local/share/themes/
-```
-
-Or `$XDG_DATA_HOME/themes/` when using a custom XDG data directory.
+Local builds do not contact GitHub. Use separate XDG data and state directories when testing alongside managed releases.
 
 ## Compatibility
 
@@ -145,29 +260,9 @@ Or `$XDG_DATA_HOME/themes/` when using a custom XDG data directory.
 
 Compatibility with other GNOME Shell versions has not been established.
 
-## Repository Structure
+## MonoYou Ecosystem
 
-```text
-monoyou-gnome/
-├── extensions/
-├── palettes/
-│   ├── cold.json
-│   ├── neutral.json
-│   └── warm.json
-├── src/
-│   ├── assets/
-│   ├── gnome-shell/
-│   ├── gtk-3.0/
-│   ├── gtk-4.0/
-│   └── alpha-colors.json
-├── build.py
-├── install.sh
-└── README.md
-```
-
-Color palettes are provided in JSON format. The installer and standalone build script use the same theme generator.
-
-## Related Projects
+MonoYou is developed as a collection of independent projects sharing a common design language.
 
 - [MonoYou Colors](https://github.com/edwardzerov2/monoyou-colors)
 - [MonoYou Cursors](https://github.com/edwardzerov2/monoyou-cursors)
@@ -177,7 +272,7 @@ Color palettes are provided in JSON format. The installer and standalone build s
 
 ## Credits
 
-- **MonoYou GNOME** — Maintained by edwardzerov2.
+- **MonoYou GNOME** — Maintained by [edwardzerov2](https://github.com/edwardzerov2).
 - **GTK 3 and GTK 4** — Adapted from wrymt's [Darkly GTK](https://github.com/wrymt/darkly-gtk), based on the original [GTK](https://gitlab.gnome.org/GNOME/gtk/) and [libadwaita](https://gitlab.gnome.org/GNOME/libadwaita) stylesheets.
 - **GNOME Shell** — Adapted from vinceliuice's [Orchis](https://github.com/vinceliuice/Orchis-theme), using its compact dark Shell style as the foundation.
 - **Folder Icons** — Based on [Papirus](https://github.com/PapirusDevelopmentTeam/papirus-icon-theme).

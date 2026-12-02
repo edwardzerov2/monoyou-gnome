@@ -1,0 +1,658 @@
+#!/usr/bin/env bash
+# Keep the entry point last so a truncated piped script cannot start an install.
+set -euo pipefail
+export LC_ALL=C
+
+xdg() {
+    if [[ $1 == /* ]]; then printf '%s' "$1"; else printf '%s' "$HOME/$2"; fi
+}
+
+data=$(xdg "${XDG_DATA_HOME:-}" .local/share)
+config=$(xdg "${XDG_CONFIG_HOME:-}" .config)
+state=$(xdg "${XDG_STATE_HOME:-}" .local/state)/monoyou
+owner=edwardzerov2
+uuid=workspace-preview-borders@monoyou.local
+variants=(cold neutral warm)
+kinds=(gtk shell folders cursors semantic)
+ids=()
+for variant in "${variants[@]}"; do
+    for kind in "${kinds[@]}"; do ids+=("$kind-$variant"); done
+done
+ids+=(borders)
+
+declare -A versions=() latest_tags=()
+declare -a destinations=() staged=() saved=() committed=()
+version_pattern='^v?[0-9]+\.[0-9]+\.[0-9]+$'
+
+warn() { printf 'Warning: %s\n' "$*" >&2; }
+fail() { printf 'Error: %s\n' "$*" >&2; return 1; }
+exists() { [[ -e $1 || -L $1 ]]; }
+
+ask() {
+    local answer
+    while :; do
+        printf '%s' "$1" >&9
+        IFS= read -r -u 9 answer || exit 1
+        case ${answer,,} in
+            y|yes) return 0 ;;
+            n|no) return 1 ;;
+            '') [[ $2 == yes ]]; return ;;
+        esac
+    done
+}
+
+tty_input() {
+    if ! { exec 9<>/dev/tty; } 2>/dev/null; then
+        fail 'An interactive terminal is required.'
+        exit 1
+    fi
+}
+
+describe() {
+    id=$1
+    kind=${id%%-*}
+    variant=${id#*-}
+    theme="MonoYou-${variant^}-Compact"
+    group=gnome
+    repo=gnome
+    case $kind in
+        gtk) path="$data/themes/$theme/gtk-4.0"; label="GTK ${variant^}" ;;
+        shell) path="$data/themes/$theme/gnome-shell"; label="GNOME Shell ${variant^}" ;;
+        folders) path="$data/icons/MonoYou-Folders-${variant^}"; repo=folders; group=shared; label="Folders ${variant^}" ;;
+        cursors|semantic)
+            path="$data/icons/MonoYou-Cursors-${variant^}"
+            label="Cursors ${variant^}"
+            if [[ $kind == semantic ]]; then path+=-Semantic; label+=' Semantic'; fi
+            repo=cursors; group=shared ;;
+        borders) path="$data/gnome-shell/extensions/$uuid"; label='Workspace Borders' ;;
+    esac
+}
+
+# The central registry is a JSON object mapping component IDs to stable tags.
+# Its own writer emits one entry per line. Legacy theme markers are read in place.
+load_state() {
+    local registry line entry value legacy profile legacy_path
+    local pattern='^[[:space:]]*"([a-z-]+)":[[:space:]]*"(v?[0-9]+\.[0-9]+\.[0-9]+)"[,]?[[:space:]]*$'
+    for registry in gnome shared; do
+        [[ -f $state/$registry/installed.json ]] || continue
+        while IFS= read -r line; do
+            if [[ $line =~ $pattern ]]; then
+                entry=${BASH_REMATCH[1]} value=${BASH_REMATCH[2]}
+                [[ " ${ids[*]} " == *" $entry "* ]] || continue
+                describe "$entry"
+                if [[ $group == "$registry" ]]; then versions[$entry]=$value; fi
+            fi
+        done < "$state/$registry/installed.json"
+    done
+    for entry in "${ids[@]}"; do
+        describe "$entry"
+        [[ ! ${versions[$id]+tracked} ]] || continue
+        [[ ! -f $state/$group/installed.json ]] || continue
+        legacy_path=$path
+        if [[ $kind == gtk || $kind == shell ]]; then legacy_path=${path%/*}; fi
+        [[ -d $legacy_path && ! -L $legacy_path && -f $legacy_path/.monoyou-version && ! -L $legacy_path/.monoyou-version ]] || continue
+        legacy=$(<"$legacy_path/.monoyou-version")
+        [[ $legacy =~ $version_pattern ]] || continue
+        profile=
+        if [[ -f $legacy_path/.monoyou-profile && ! -L $legacy_path/.monoyou-profile ]]; then profile=$(<"$legacy_path/.monoyou-profile"); fi
+        case $kind in
+            gtk) [[ $profile == *gtk* || $profile == full || ( -z $profile && ( -d $path || -d $legacy_path/gtk-3.0 ) ) ]] || continue ;;
+            shell) [[ $profile == *shell* || $profile == full || ( -z $profile && -d $path ) ]] || continue ;;
+        esac
+        versions[$id]=$legacy
+    done
+}
+
+write_state() {
+    local registry=$1 entry delimiter=
+    {
+        printf '{'
+        for entry in "${ids[@]}"; do
+            describe "$entry"
+            [[ $group == "$registry" && ${versions[$entry]+tracked} ]] || continue
+            printf '%s\n  "%s": "%s"' "$delimiter" "$entry" "${versions[$entry]}"
+            delimiter=,
+        done
+        printf '\n}\n'
+    } > "$2"
+}
+
+required() {
+    local root=$1 type=$2
+    [[ ! -L $root ]] || return 1
+    case $type in
+        gtk3|gtk4) [[ -s $root/gtk.css && -s $root/gtk-dark.css && -s $root/assets/check-symbolic.svg ]] ;;
+        shell) [[ -s $root/gnome-shell.css ]] ;;
+        folders) [[ -s $root/index.theme && -s $root/64x64/places/folder.svg ]] ;;
+        cursors|semantic) [[ -s $root/index.theme && -s $root/cursors/left_ptr ]] ;;
+        borders) [[ -s $root/metadata.json && -s $root/extension.js && -s $root/prefs.js && -s $root/schemas/gschemas.compiled ]] ;;
+    esac
+}
+
+present() {
+    exists "$path" || { [[ $kind == gtk ]] && exists "${path%/*}/gtk-3.0"; }
+}
+
+healthy() {
+    if [[ $kind == gtk ]]; then
+        required "${path%/*}/gtk-3.0" gtk3 && required "$path" gtk4
+    else
+        required "$path" "$kind"
+    fi
+}
+
+inventory() {
+    local entry health
+    for entry in "${ids[@]}"; do
+        describe "$entry"
+        if ! present && [[ ! ${versions[$id]+tracked} ]]; then continue; fi
+        health=broken
+        if healthy; then health=healthy; fi
+        printf '%s\t%s\t%s\t%s\t%s\n' "$id" "$label" "$repo" "${versions[$id]:--}" "$health"
+    done
+}
+
+fetch() {
+    local url=$1 output=$2 code
+    if ! code=$(curl -sSL --proto '=https' --proto-redir '=https' --retry 2 --connect-timeout 10 --max-time 120 -w '%{http_code}' -o "$output" "$url"); then
+        fail "Download failed: $url"
+        return 1
+    fi
+    case $code in
+        200) ;;
+        404) return 4 ;;
+        *) fail "GitHub returned HTTP $code: $url" ;;
+    esac
+}
+
+release() {
+    local project=$1 tag api="https://api.github.com/repos/$owner/monoyou-$1/releases/latest"
+    if [[ ! ${latest_tags[$project]+cached} ]]; then
+        latest_tags[$project]=
+        if fetch "$api" "$work/latest-$project"; then
+            tag=$(sed -nE 's/^[[:space:]]*"tag_name":[[:space:]]*"(v?[0-9]+\.[0-9]+\.[0-9]+)"[[:space:]]*,?[[:space:]]*$/\1/p' "$work/latest-$project")
+            if [[ $tag =~ $version_pattern ]]; then latest_tags[$project]=$tag; fi
+        fi
+    fi
+    latest=${latest_tags[$project]}
+    [[ -n $latest ]] || fail "Stable release unavailable for MonoYou $project."
+}
+
+newer() {
+    [[ ${1#v} != "${2#v}" && $(printf '%s\n' "${1#v}" "${2#v}" | sort -V | tail -n1) == "${1#v}" ]]
+}
+
+# GNU tar's escape quoting makes control characters and backslashes visible.
+# Only regular files, directories and relative symbolic links are supported.
+# Reject ambiguous names, duplicate members, and members under symbolic links.
+validate_archive() {
+    local archive=$1
+    tar --quoting-style=escape -tvzf "$archive" > "$work/members" || return 1
+    awk '
+        function name_ok(name) {
+            return name ~ /^[A-Za-z0-9_.@+\/-]+$/ && name !~ /^\// && name !~ /\/\// &&
+                   name !~ /(^|\/)\.\.?($|\/)/
+        }
+        {
+            type=substr($1,1,1); name=$6
+            sub(/\/$/, "", name)
+            if (!name_ok(name) || name in types) exit 1
+            if (type == "l") {
+                if (NF != 8 || $7 != "->" || $8 !~ /^[A-Za-z0-9_.@+\/-]+$/ || $8 ~ /^\//) exit 1
+                n=split(name, parts, "/")-1
+                m=split($8, target, "/")
+                for (i=1; i<=m; i++) {
+                    if (target[i] == "..") { if (--n < 0) exit 1 }
+                    else if (target[i] != "." && target[i] != "") n++
+                }
+            } else if ((type != "-" && type != "d") || NF != 6) exit 1
+            types[name]=type
+        }
+        END {
+            if (!NR) exit 1
+            for (name in types) {
+                parent=name
+                while (sub(/\/[^/]+$/, "", parent))
+                    if (parent in types && types[parent] != "d") exit 1
+            }
+        }
+    ' "$work/members"
+}
+
+safe_tree() {
+    local root=$1 link target canonical
+    [[ -d $root && ! -L $root ]] || return 1
+    canonical=$(realpath -e -- "$root") || return 1
+    find "$root" -type l -print0 > "$work/links" || return 1
+    while IFS= read -r -d '' link; do
+        target=$(readlink -- "$link") || return 1
+        [[ $target != /* ]] || return 1
+        target=$(realpath -e -- "$link") || return 1
+        [[ $target == "$canonical/"* ]] || return 1
+    done < "$work/links"
+}
+
+package() {
+    local package_name code archive
+    case $kind in
+        gtk|shell) package_name="monoyou-gnome-${variant^}-$1" ;;
+        folders|cursors|semantic) package_name="monoyou-$repo-$1" ;;
+        borders) package_name="workspace-preview-borders-$1" ;;
+    esac
+    archive="$work/$repo-$1-$package_name.tar.gz"
+    unpacked="${archive%.tar.gz}"
+    [[ ! -d $unpacked ]] || return 0
+    if fetch "https://github.com/$owner/monoyou-$repo/releases/download/$1/$package_name.tar.gz" "$archive"; then
+        :
+    else
+        code=$?
+        return "$code"
+    fi
+    if ! validate_archive "$archive"; then fail "Invalid archive: $package_name"; return 1; fi
+    mkdir -- "$unpacked" || return 1
+    if ! tar -xzf "$archive" --no-same-permissions --no-same-owner -C "$unpacked"; then
+        rm -rf -- "$unpacked"
+        return 1
+    fi
+}
+
+begin_transaction() {
+    local path
+    for path in "$state" "$state/gnome" "$state/shared" "$state/.lock"; do
+        if [[ -L $path ]]; then fail "Unexpected symbolic link: $path"; return 1; fi
+    done
+    mkdir -p -- "$state" || return 1
+    exec 8>>"$state/.lock" || return 1
+    flock 8 || return 1
+    work=$(mktemp -d) || return 1
+    trap cleanup EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' HUP TERM
+}
+
+cleanup() {
+    rollback
+    rm -rf -- "$work"
+}
+
+stage() {
+    local destination=$1 source=${2:-} temporary
+    mkdir -p -- "${destination%/*}" || return 1
+    temporary=$(mktemp -d "${destination%/*}/.monoyou.XXXXXXXX") || return 1
+    destinations+=("$destination")
+    staged+=("$temporary")
+    saved+=('')
+    if [[ -n $source ]]; then cp -a -- "$source" "$temporary/new" || return 1; fi
+}
+
+rollback() {
+    local i
+    for (( i=${#staged[@]}-1; i>=0; i-- )); do
+        if [[ ${committed[i]:-} == yes && ! -e ${staged[i]}/new && ! -L ${staged[i]}/new ]]; then
+            rm -rf -- "${destinations[i]}"
+        fi
+        if [[ -n ${saved[i]} ]] && exists "${saved[i]}"; then
+            if ! mv -T -- "${saved[i]}" "${destinations[i]}"; then
+                warn "Could not restore ${destinations[i]}. Backup: ${saved[i]}"
+                continue
+            fi
+        fi
+        rm -rf -- "${staged[i]}"
+    done
+    destinations=() staged=() saved=() committed=()
+}
+
+commit() {
+    local i
+    for i in "${!staged[@]}"; do
+        if exists "${destinations[i]}"; then
+            saved[i]=${staged[i]}/old
+            mv -T -- "${destinations[i]}" "${saved[i]}" || return 1
+        fi
+        if exists "${staged[i]}/new"; then
+            committed[i]=yes
+            mv -T -- "${staged[i]}/new" "${destinations[i]}" || return 1
+        fi
+    done
+    # All entries are committed. From here the old copies are disposable.
+    saved=() committed=()
+    for i in "${!staged[@]}"; do rm -rf -- "${staged[i]}"; done
+    destinations=() staged=()
+}
+
+# Record archive ownership so files added later inside a managed theme survive
+# replacement and removal. NUL separators also support local names with spaces.
+stage_component_tree() {
+    local destination=$1 source=$2 manifest=$3 item relative candidate parent
+    local -A owned=()
+    if [[ -n $source ]]; then
+        stage "$destination" "$source" || return 1
+    else
+        stage "$destination" || return 1
+    fi
+    candidate=${staged[-1]}/new
+    if [[ -f $manifest && ! -L $manifest && -d $destination && ! -L $destination ]]; then
+        while IFS= read -r -d '' item; do owned[$item]=1; done < "$manifest"
+        find "$destination" -mindepth 1 -print0 > "$work/local-entries" || return 1
+        while IFS= read -r -d '' item; do
+            relative=${item#"$destination"/}
+            if [[ ${owned[$relative]+owned} ]]; then continue; fi
+            parent=$relative
+            while [[ $parent == */* ]]; do
+                parent=${parent%/*}
+                if [[ -L $candidate/$parent ]]; then
+                    fail "Package conflicts with a local path: $item"
+                    return 1
+                fi
+            done
+            if [[ -d $item && ! -L $item ]]; then
+                if exists "$candidate/$relative" && [[ ! -d $candidate/$relative || -L $candidate/$relative ]]; then
+                    fail "Package conflicts with a local directory: $item"
+                    return 1
+                fi
+                mkdir -p -- "$candidate/$relative" || return 1
+            else
+                if exists "$candidate/$relative"; then
+                    fail "Package conflicts with a local file: $item"
+                    return 1
+                fi
+                parent=$candidate
+                if [[ $relative == */* ]]; then parent+=/${relative%/*}; fi
+                mkdir -p -- "$parent" || return 1
+                cp -a -- "$item" "$candidate/$relative" || return 1
+            fi
+        done < "$work/local-entries"
+    fi
+    if [[ -n $source ]]; then
+        find "$source" -mindepth 1 -printf '%P\0' > "$work/manifest" || return 1
+        stage "$manifest" "$work/manifest"
+    elif [[ -f $manifest ]]; then
+        stage "$manifest"
+    fi
+}
+
+registry_stage() {
+    local registry=$1
+    write_state "$registry" "$work/installed.json" &&
+        stage "$state/$registry/installed.json" "$work/installed.json"
+}
+
+override_root=$config/gtk-4.0
+override_state=$state/gnome/libadwaita
+original=$state/gnome/backups/libadwaita
+override_files=(gtk.css gtk-dark.css monoyou-assets)
+
+override_stage() {
+    local source=$1 selected=$2 file
+    if [[ -L $override_root || ( -e $override_root && ! -d $override_root ) ]]; then
+        fail "Invalid GTK configuration directory: $override_root"
+        return 1
+    fi
+    required "$source" gtk4 && safe_tree "$source" && safe_tree "$source/assets" || { fail 'GTK 4 theme is missing or invalid.'; return 1; }
+    if [[ ! -f $override_state ]]; then
+        if exists "$original"; then
+            fail "Original backup already exists: $original"
+            return 1
+        fi
+        mkdir -- "$work/original" || return 1
+        for file in "${override_files[@]}"; do
+            if exists "$override_root/$file"; then
+                cp -a -- "$override_root/$file" "$work/original/" || return 1
+            fi
+        done
+        stage "$original" "$work/original" || return 1
+    elif [[ ! -d $original || -L $original ]]; then
+        fail "Original backup is unavailable: $original"
+        return 1
+    fi
+    mkdir -p -- "$work/override" || return 1
+    sed -E "s|(url\\([\"']?)assets/|\\1monoyou-assets/|g" "$source/gtk.css" > "$work/override/gtk.css" || return 1
+    ln -sf gtk.css "$work/override/gtk-dark.css" || return 1
+    stage "$override_root/gtk.css" "$work/override/gtk.css" &&
+        stage "$override_root/gtk-dark.css" "$work/override/gtk-dark.css" &&
+        stage "$override_root/monoyou-assets" "$source/assets" || return 1
+    printf '%s\n' "$selected" > "$work/override-variant" &&
+        stage "$override_state" "$work/override-variant"
+}
+
+restore_override() {
+    local file
+    [[ -f $override_state ]] || { fail 'No managed libadwaita override.'; return 1; }
+    [[ -d $original && ! -L $original && ! -L $override_root ]] ||
+        { fail 'Cannot safely restore the original GTK configuration.'; return 1; }
+    for file in "${override_files[@]}"; do
+        if exists "$original/$file"; then
+            stage "$override_root/$file" "$original/$file" || return 1
+        else
+            stage "$override_root/$file" || return 1
+        fi
+    done
+    stage "$override_state" && stage "$original" && commit || return 1
+    printf 'Restored the original GTK 4 configuration.\n'
+}
+
+operate() {
+    local action=$1 entry=$2 old tag code source selected registry component_label manifest backup= unmanaged=no
+    describe "$entry"
+    registry=$group
+    manifest="$state/$registry/manifests/$entry"
+    component_label=$label
+    old=${versions[$id]:-}
+    if [[ $kind == gtk || $kind == shell ]] && [[ -L ${path%/*} ]]; then
+        fail "Theme directory is a symbolic link: ${path%/*}"
+        return 1
+    fi
+    if [[ $action == uninstall ]]; then
+        if [[ -z $old ]]; then fail "$label is not managed."; return 1; fi
+        if [[ $kind == gtk && -f $override_state && $(<"$override_state") == "$variant" ]]; then
+            fail 'Restore libadwaita or switch its variant before removing this GTK theme.'
+            return 1
+        fi
+        stage_component_tree "$path" '' "$manifest" || return 1
+        if [[ $kind == gtk ]]; then
+            stage_component_tree "${path%/*}/gtk-3.0" '' "$manifest-gtk3" || return 1
+        fi
+        unset 'versions[$entry]'
+        registry_stage "$registry" && commit || return 1
+        printf 'Removed %s.\n' "$component_label"
+        return 0
+    fi
+    if [[ $action != install && -z $old ]] && ! present; then
+        fail "$label is not installed."
+        return 1
+    fi
+    if [[ -z $old ]] && present; then
+        tty_input
+        if ! ask "Replace unmanaged $label and save a backup? [y/N] " no; then return 0; fi
+        unmanaged=yes
+    fi
+    if [[ $action == repair && -n $old ]]; then
+        tag=$old
+    else
+        release "$repo" || return 1
+        tag=$latest
+        if [[ -n $old ]] && ! newer "$tag" "$old"; then
+            if healthy || [[ $action == update ]]; then
+                if newer "$old" "$tag"; then
+                    printf '%s (%s) is newer than the latest release (%s).\n' "$label" "$old" "$tag"
+                elif healthy; then
+                    printf '%s (%s) is already current.\n' "$label" "$old"
+                else
+                    warn "$label ($old) requires repair."
+                fi
+                return 0
+            fi
+            tag=$old
+        fi
+    fi
+    if package "$tag"; then
+        :
+    else
+        code=$?
+        if [[ $code == 4 && $action == repair && -n $old ]]; then
+            release "$repo" || return 1
+            [[ $latest != "$old" ]] || { fail "$label package for $old is unavailable."; return 1; }
+            tty_input
+            if ! ask "$label $old is unavailable. Install $latest instead? [y/N] " no; then return 0; fi
+            tag=$latest
+            package "$tag" || { fail "$label package for $tag is unavailable."; return 1; }
+        elif [[ $code == 4 ]]; then
+            fail "$label package for $tag is unavailable."
+            return 1
+        else
+            return 1
+        fi
+    fi
+    case $kind in
+        gtk|shell) source="$unpacked/$theme/${path##*/}" ;;
+        folders) source="$unpacked/monoyou-folders-$tag/icons/${path##*/}" ;;
+        cursors|semantic) source="$unpacked/cursor-themes/${path##*/}" ;;
+        *) source="$unpacked/${path##*/}" ;;
+    esac
+    if [[ $unmanaged == yes ]]; then
+        mkdir -p -- "$state/$registry/backups" || return 1
+        backup=$(mktemp -d "$state/$registry/backups/$entry.XXXXXXXX") || return 1
+        if present && exists "$path"; then stage "$backup/${path##*/}" "$path" || return 1; fi
+        if [[ $kind == gtk ]] && exists "${path%/*}/gtk-3.0"; then
+            stage "$backup/gtk-3.0" "${path%/*}/gtk-3.0" || return 1
+        fi
+    fi
+    selected=$variant
+    if [[ $kind == gtk ]]; then
+        required "${source%/*}/gtk-3.0" gtk3 && safe_tree "${source%/*}/gtk-3.0" &&
+            required "$source" gtk4 && safe_tree "$source" ||
+            { fail "Invalid GTK theme in $tag."; return 1; }
+        stage_component_tree "${path%/*}/gtk-3.0" "${source%/*}/gtk-3.0" "$manifest-gtk3" || return 1
+        if [[ -f $override_state && $(<"$override_state") == "$selected" ]]; then
+            override_stage "$source" "$selected" || return 1
+        fi
+    else
+        required "$source" "$kind" && safe_tree "$source" ||
+            { fail "Invalid $label package in $tag."; return 1; }
+    fi
+    stage_component_tree "$path" "$source" "$manifest" || return 1
+    versions[$entry]=$tag
+    registry_stage "$registry" && commit || return 1
+    printf 'Installed %s (%s).\n' "$component_label" "$tag"
+    if [[ -n $backup ]]; then printf 'Previous files saved to %s.\n' "$backup"; fi
+    case $entry in
+        folders-*) printf 'Folder icons require Papirus-Dark.\n' ;;
+        shell-*) printf 'Applying a Shell theme requires the User Themes extension.\n' ;;
+        borders) printf 'Sign out and back into GNOME, then enable Workspace Preview Borders in Extensions.\n' ;;
+    esac
+}
+
+choose_variant() {
+    local answer
+    while :; do
+        printf 'Select a variant: ' >&9
+        IFS= read -r -u 9 answer || exit 1
+        case $answer in
+            1) selection=cold; return ;;
+            2) selection=neutral; return ;;
+            3) selection=warm; return ;;
+        esac
+    done
+}
+
+apply_override() {
+    local selected=$1
+    local source="$data/themes/MonoYou-${selected^}-Compact/gtk-4.0"
+    if [[ -L ${source%/*} ]]; then fail "Theme directory is a symbolic link: ${source%/*}"; return 1; fi
+    override_stage "$source" "$selected" && commit || return 1
+    printf 'Applied the %s libadwaita override.\n' "${selected^}"
+}
+
+interactive() {
+    local selection override=no cursor=cursors failed=0
+    local -a extras=()
+    tty_input
+    printf 'MonoYou GNOME Installer\n\n1) Cold\n2) Neutral\n3) Warm\n' >&9
+    choose_variant
+    printf '\nSemantic keeps the monochromatic cursors and adds muted colors to their status badges.\n' >&9
+    if ask 'Use the Semantic edition for optional cursors? [y/N] ' no; then cursor=semantic; fi
+
+    if ask 'Apply the libadwaita override? [y/N] ' no; then override=yes; fi
+    if ask 'Install MonoYou cursors? [y/N] ' no; then extras+=("$cursor-$selection"); fi
+    printf '\nMonoYou Folder Icons use Papirus-Dark as a fallback for icons the theme does not include. Install Papirus separately.\n' >&9
+    if ask 'Install MonoYou folder icons? [y/N] ' no; then extras+=("folders-$selection"); fi
+    if ask 'Install Workspace Preview Borders? [y/N] ' no; then extras+=(borders); fi
+
+    begin_transaction
+    load_state
+    run_operations install "gtk-$selection" "shell-$selection" || failed=1
+    if [[ $override == yes ]] && ! apply_override "$selection"; then
+        rollback
+        failed=1
+    fi
+    run_operations install "${extras[@]}" || failed=1
+    return "$failed"
+}
+
+run_operations() {
+    local action=$1 entry failed=0
+    shift
+    for entry; do
+        if [[ " ${ids[*]} " != *" $entry "* || -z $entry ]]; then
+            fail "Invalid component: $entry"
+            return 1
+        fi
+        if ! operate "$action" "$entry"; then
+            warn "Could not $action $entry."
+            rollback
+            versions=()
+            load_state
+            failed=1
+        fi
+    done
+    return "$failed"
+}
+
+main() {
+    case ${1:-} in
+        '') interactive ;;
+        --help|-h)
+            printf '%s\n' \
+                'MonoYou GNOME Installer' \
+                '' \
+                'Usage:' \
+                '  install.sh' \
+                '  install.sh --inventory' \
+                '  install.sh --operate ACTION COMPONENT [...]' \
+                '  install.sh --override VARIANT|restore' \
+                '' \
+                'Actions:' \
+                '  install, update, repair, uninstall' \
+                '' \
+                'Components:' \
+                '  gtk-VARIANT' \
+                '  shell-VARIANT' \
+                '  folders-VARIANT' \
+                '  cursors-VARIANT' \
+                '  semantic-VARIANT' \
+                '  borders' \
+                '' \
+                'Variants:' \
+                '  cold, neutral, warm'
+            ;;
+        --inventory)
+            if [[ -f $state/.lock && ! -L $state/.lock ]]; then
+                exec 8<"$state/.lock"
+                flock -s 8
+            fi
+            load_state
+            inventory ;;
+        --operate)
+            case ${2:-} in install|update|repair|uninstall) ;; *) fail 'Invalid operation.'; exit 1 ;; esac
+            begin_transaction
+            load_state
+            run_operations "${@:2}" ;;
+        --override)
+            case ${2:-} in cold|neutral|warm|restore) ;; *) fail 'Invalid override variant.'; exit 1 ;; esac
+            begin_transaction
+            if [[ $2 == restore ]]; then restore_override; else apply_override "$2"; fi ;;
+        *) fail 'Unknown option. See --help.' ;;
+    esac
+}
+
+main "$@"
