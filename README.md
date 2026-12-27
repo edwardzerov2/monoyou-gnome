@@ -6,7 +6,7 @@ A monochromatic theme for GTK 3, GTK 4 and GNOME Shell, part of the [MonoYou eco
 
 The new color system combines nine color families with two modes: **Helius** (light) and **Luna** (dark). Each component follows the same palette to keep the desktop visually consistent.
 
-The previous theme files and releases remain available while the project is being updated to the new color system.
+Version 2.0 introduces the Helius and Luna palettes. The previous releases remain available.
 
 ## Components
 
@@ -15,15 +15,15 @@ This checklist tracks the Helius and Luna variants. ✓ = ready; — = not avail
 | Component | Repository | Helius | Luna |
 | :--- | :--- | :---: | :---: |
 | Color palettes | [MonoYou Colors](https://github.com/edwardzerov2/monoyou-colors) | ✓ | ✓ |
-| GTK 3 Theme | [MonoYou GNOME](src/gtk-3.0/) | — | — |
-| GTK 4 Theme | [MonoYou GNOME](src/gtk-4.0/) | — | — |
-| GNOME Shell Theme | [MonoYou GNOME](src/gnome-shell/) | — | — |
-| Libadwaita Override | [MonoYou GNOME](https://github.com/edwardzerov2/monoyou-gnome) | — | — |
+| GTK 3 Theme | [MonoYou GNOME](src/gtk-3.0/) | ✓ | ✓ |
+| GTK 4 Theme | [MonoYou GNOME](src/gtk-4.0/) | ✓ | ✓ |
+| GNOME Shell Theme | [MonoYou GNOME](src/gnome-shell/) | ✓ | ✓ |
+| Libadwaita Override | [MonoYou GNOME](https://github.com/edwardzerov2/monoyou-gnome) | ✓ | ✓ |
 | Workspace Preview Borders | [MonoYou GNOME](extensions/workspace-preview-borders@monoyou.local/) | — | — |
 | Cursor Themes | [MonoYou Cursors](https://github.com/edwardzerov2/monoyou-cursors) | — | — |
 | Folder Icons | [MonoYou Folders](https://github.com/edwardzerov2/monoyou-folders) | — | — |
 
-The previous GTK and GNOME Shell themes and the Workspace Preview Borders extension remain available. The extension provides configurable borders and corner radius for workspace previews.
+Workspace Preview Borders is available as a separate, unchanged extension. The extension provides configurable borders and corner radius for workspace previews.
 
 ## Previews
 
@@ -58,7 +58,19 @@ The previous GTK and GNOME Shell themes and the Workspace Preview Borders extens
 
 ## Installation
 
-The automated installer and build scripts are being reviewed for the Helius and Luna palette system. Instructions for the new version will be added when the corresponding components are ready.
+Download the packaged themes from the [latest release](https://github.com/edwardzerov2/monoyou-gnome/releases/latest), or clone the repository and use the installer:
+
+```bash
+bash install.sh
+bash install.sh -t luna -c cobalt --gtk-only
+bash install.sh -t helius -c all --shell-only
+```
+
+The default installs all 18 GTK and GNOME Shell themes. Use `-l` or `--libadwaita` only with a single GTK theme and color; restore the original configuration with `bash install.sh --override restore`. Libadwaita overrides are optional and are not applied to bulk installations.
+
+Workspace Preview Borders is optional: `bash install.sh --operate install borders`. The installer also supports `--inventory` and `--operate update|repair|uninstall COMPONENT` (for example, `gtk-luna-cobalt`).
+
+The release contains two archives (`monoyou-gnome-helius.tar.gz` and `monoyou-gnome-luna.tar.gz`), each with nine GTK 3, GTK 4 and GNOME Shell themes, and `workspace-preview-borders.tar.gz`. Extract theme archives into `~/.local/share/themes/` for manual installation. Release downloads require Bash, GNU coreutils/tar, curl, flock and Python 3.
 
 ### Previous version
 
@@ -81,11 +93,19 @@ git clone https://github.com/edwardzerov2/monoyou-gnome.git
 cd monoyou-gnome
 ```
 
-GTK and GNOME Shell themes are generated from shared templates and palette definitions. Build and install instructions for the new version are pending.
+GTK and GNOME Shell themes are generated from shared templates and palette definitions.
+
+```bash
+bash setup.sh -t all -c all
+python3 build.py -t all -c all --gtk-only --directory generated
+python3 build.py --package dist
+```
+
+GitHub Actions validates the generator and installer on pushes and pull requests. A manual workflow run or version tag produces downloadable archives.
 
 ## Compatibility
 
-The previous release supports GTK 3 and GTK 4. GNOME Shell was tested on version 51.1. Workspace Preview Borders targets GNOME Shell 51. Compatibility with other GNOME Shell versions has not been established.
+GTK 3 and GTK 4 are included. The previous GNOME Shell release was tested on version 51.1; graphical compatibility of the new palettes should be checked on the target desktop. Workspace Preview Borders targets GNOME Shell 51. Compatibility with other GNOME Shell versions has not been established.
 
 ## Credits
 

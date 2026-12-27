@@ -3,6 +3,8 @@
 
 import argparse
 import fcntl
+import gzip
+import tarfile
 import json
 import os
 import re
@@ -136,6 +138,43 @@ def install_themes(stage, target):
             raise
 
 
+def write_archive(destination, roots):
+    with destination.open("wb") as raw:
+        with gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0) as compressed:
+            with tarfile.open(fileobj=compressed, mode="w") as archive:
+                for root in sorted(roots):
+                    for path in [root, *sorted(root.rglob("*"))]:
+                        if path.is_symlink() or not (path.is_dir() or path.is_file()):
+                            raise ValueError(f"Unsupported archive entry: {path}")
+                        info = archive.gettarinfo(str(path), str(Path(root.name) / path.relative_to(root)))
+                        info.uid = info.gid = 0
+                        info.uname = info.gname = ""
+                        info.mtime = 0
+                        info.mode = 0o755 if path.is_dir() else 0o644
+                        if path.is_file():
+                            with path.open("rb") as content:
+                                archive.addfile(info, content)
+                        else:
+                            archive.addfile(info)
+
+
+def package_all(output):
+    output.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(prefix=".monoyou-package-", dir=output) as temp:
+        work = Path(temp)
+        for mode in THEMES:
+            stage = work / mode
+            stage.mkdir()
+            for color in COLORS:
+                build_variant(stage, mode, color, False)
+            write_archive(work / f"monoyou-gnome-{mode}.tar.gz", list(stage.iterdir()))
+        extension = ROOT / "extensions" / "workspace-preview-borders@monoyou.local"
+        write_archive(work / "workspace-preview-borders.tar.gz", [extension])
+        for archive in sorted(work.glob("*.tar.gz")):
+            archive.replace(output / archive.name)
+    return output
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("-t", "--theme", type=str.lower, choices=(*THEMES, "all"), default="all",
@@ -144,10 +183,16 @@ def main():
                         help="Select a color family (default: all).")
     parser.add_argument("--gtk-only", action="store_true")
     target = parser.add_mutually_exclusive_group(required=True)
+    target.add_argument("--package", type=Path, metavar="DIR", help="Create the three release archives.")
     target.add_argument("--zip", type=Path, metavar="FILE")
     target.add_argument("--directory", type=Path, metavar="DIR")
     target.add_argument("--install", action="store_true", help="Install the build into the user theme directory.")
     args = parser.parse_args()
+    if args.package:
+        if args.theme != "all" or args.color != "all" or args.gtk_only:
+            parser.error("--package requires all themes, all colors and both GTK and Shell.")
+        print(package_all(args.package.absolute()))
+        return
     themes = THEMES if args.theme == "all" else (args.theme,)
     colors = COLORS if args.color == "all" else (args.color,)
     destination = None if args.install else (args.zip or args.directory).absolute()

@@ -13,10 +13,17 @@ state=$(xdg "${XDG_STATE_HOME:-}" .local/state)/monoyou
 owner=edwardzerov2
 uuid=workspace-preview-borders@monoyou.local
 variants=(cold neutral warm)
+modes=(helius luna)
+colors=(amber amethyst cobalt copper crimson lagoon pine rose slate)
 kinds=(gtk shell folders cursors semantic)
 ids=()
 for variant in "${variants[@]}"; do
     for kind in "${kinds[@]}"; do ids+=("$kind-$variant"); done
+done
+for mode in "${modes[@]}"; do
+    for color in "${colors[@]}"; do
+        ids+=("gtk-$mode-$color" "shell-$mode-$color")
+    done
 done
 ids+=(borders)
 
@@ -53,6 +60,10 @@ describe() {
     kind=${id%%-*}
     variant=${id#*-}
     theme="MonoYou-${variant^}-Compact"
+    if [[ $variant == helius-* || $variant == luna-* ]]; then
+        local mode=${variant%%-*} color=${variant#*-}
+        theme="MonoYou-${mode^}-${color^}"
+    fi
     group=gnome
     repo=gnome
     case $kind in
@@ -175,6 +186,12 @@ release() {
         fi
     fi
     latest=${latest_tags[$project]}
+    if [[ $project == gnome && ( $kind == gtk || $kind == shell ) ]]; then
+        case $variant in
+            cold|neutral|warm) latest=v1.0.0 ;;
+            *) [[ $latest =~ ^v?2\. ]] || { fail 'MonoYou GNOME 2.x stable release unavailable.'; return 1; } ;;
+        esac
+    fi
     [[ -n $latest ]] || fail "Stable release unavailable for MonoYou $project."
 }
 
@@ -235,9 +252,18 @@ safe_tree() {
 package() {
     local package_name code archive
     case $kind in
-        gtk|shell) package_name="monoyou-gnome-${variant^}-$1" ;;
+        gtk|shell)
+            case $variant in
+                helius-*|luna-*) package_name="monoyou-gnome-${variant%%-*}" ;;
+                *) package_name="monoyou-gnome-${variant^}-$1" ;;
+            esac ;;
         folders|cursors|semantic) package_name="monoyou-$repo-$1" ;;
-        borders) package_name="workspace-preview-borders-$1" ;;
+        borders)
+            if [[ $1 == v2.* || $1 == 2.* ]]; then
+                package_name="workspace-preview-borders"
+            else
+                package_name="workspace-preview-borders-$1"
+            fi ;;
     esac
     archive="$work/$repo-$1-$package_name.tar.gz"
     unpacked="${archive%.tar.gz}"
@@ -247,6 +273,29 @@ package() {
     else
         code=$?
         return "$code"
+    fi
+    if [[ $repo == gnome && ( $1 == v2.* || $1 == 2.* ) ]]; then
+        local metadata="$work/release-$repo-$1.json" digest
+        if [[ ! -f $metadata ]]; then
+            fetch "https://api.github.com/repos/$owner/monoyou-$repo/releases/tags/$1" "$metadata" || return 1
+        fi
+        digest=$(python3 - "$metadata" "$package_name.tar.gz" <<'VERIFY'
+import json, re, sys
+with open(sys.argv[1]) as f:
+    release = json.load(f)
+assets = [a for a in release["assets"] if a["name"] == sys.argv[2]]
+if len(assets) != 1 or release.get("draft") or release.get("prerelease"):
+    raise SystemExit("Expected stable release asset missing")
+digest = assets[0].get("digest") or ""
+if digest and not re.fullmatch(r"sha256:[a-f0-9]{64}", digest):
+    raise SystemExit("Invalid release digest")
+print(digest.removeprefix("sha256:"))
+VERIFY
+        ) || return 1
+        if [[ -n $digest && $(sha256sum "$archive" | cut -d' ' -f1) != "$digest" ]]; then
+            fail "Checksum mismatch: $package_name"
+            return 1
+        fi
     fi
     if ! validate_archive "$archive"; then fail "Invalid archive: $package_name"; return 1; fi
     mkdir -- "$unpacked" || return 1
@@ -622,15 +671,58 @@ run_operations() {
     return "$failed"
 }
 
+install_selection() {
+    local mode=all family=all override=no profile=full m c
+    local -a selection=() selected_modes=() selected_colors=()
+    while (( $# )); do
+        case $1 in
+            -t|--theme) (( $# >= 2 )) || { fail 'Missing theme.'; return 2; }; mode=${2,,}; shift ;;
+            -c|--color) (( $# >= 2 )) || { fail 'Missing color.'; return 2; }; family=${2,,}; shift ;;
+            --gtk-only) [[ $profile != shell ]] || { fail 'Conflicting component filters.'; return 2; }; profile=gtk ;;
+            --shell-only) [[ $profile != gtk ]] || { fail 'Conflicting component filters.'; return 2; }; profile=shell ;;
+            -l|--libadwaita) override=yes ;;
+            *) fail "Unknown option: $1"; return 2 ;;
+        esac
+        shift
+    done
+    case $mode in all) selected_modes=("${modes[@]}");; helius|luna) selected_modes=("$mode");; *) fail "Invalid theme: $mode"; return 2;; esac
+    if [[ $family == all ]]; then
+        selected_colors=("${colors[@]}")
+    elif [[ " ${colors[*]} " == *" $family "* && -n $family && $family != *' '* ]]; then
+        selected_colors=("$family")
+    else
+        fail "Invalid color: $family"; return 2
+    fi
+    if [[ $override == yes && ( $mode == all || $family == all || $profile == shell ) ]]; then
+        warn 'Skipping libadwaita: select one GTK theme and color to enable the override.'
+        override=no
+    fi
+    begin_transaction
+    load_state
+    # Download and validate each requested archive before changing installed themes.
+    for m in "${selected_modes[@]}"; do
+        describe "gtk-$m-${selected_colors[0]}"
+        release gnome && package "$latest" || return 1
+        for c in "${selected_colors[@]}"; do
+            if [[ $profile != shell ]]; then selection+=("gtk-$m-$c"); fi
+            if [[ $profile != gtk ]]; then selection+=("shell-$m-$c"); fi
+        done
+    done
+    run_operations install "${selection[@]}" || return 1
+    if [[ $override == yes ]]; then apply_override "$mode-$family"; fi
+}
+
 main() {
     case ${1:-} in
-        '') interactive ;;
+        ''|-t|--theme|-c|--color|--gtk-only|--shell-only|-l|--libadwaita) install_selection "$@" ;;
         --help|-h)
             printf '%s\n' \
                 'MonoYou GNOME Installer' \
                 '' \
                 'Usage:' \
-                '  install.sh' \
+                '  install.sh [-t|--theme helius|luna|all] [-c|--color COLOR|all]' \
+                '             [--gtk-only|--shell-only] [-l|--libadwaita]' \
+                '  Default: all 18 GTK and Shell themes; libadwaita is opt-in.' \
                 '  install.sh --inventory' \
                 '  install.sh --operate ACTION COMPONENT [...]' \
                 '  install.sh --override VARIANT|THEME-COLOR|restore' \
@@ -647,7 +739,8 @@ main() {
                 '  borders' \
                 '' \
                 'Variants:' \
-                '  cold, neutral, warm'
+                '  helius-COLOR, luna-COLOR; legacy: cold, neutral, warm' \
+                '  Colors: amber, amethyst, cobalt, copper, crimson, lagoon, pine, rose, slate'
             ;;
         --inventory)
             if [[ -f $state/.lock && ! -L $state/.lock ]]; then
