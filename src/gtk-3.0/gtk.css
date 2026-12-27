@@ -67,9 +67,9 @@
 @define-color theme_selected_bg_color_breeze {{gtk3_accent}};
 @define-color theme_selected_fg_color_breeze {{gtk3_text}};
 @define-color theme_text_color_breeze {{gtk3_text}};
-@define-color theme_titlebar_background_backdrop_breeze {{surface0}};
-@define-color theme_titlebar_background_breeze {{surface0}};
-@define-color theme_titlebar_background_light_breeze {{surface0}};
+@define-color theme_titlebar_background_backdrop_breeze {{base}};
+@define-color theme_titlebar_background_breeze {{base}};
+@define-color theme_titlebar_background_light_breeze {{base}};
 @define-color theme_titlebar_foreground_backdrop_breeze {{gtk3_text}};
 @define-color theme_titlebar_foreground_breeze {{gtk3_text}};
 @define-color theme_titlebar_foreground_insensitive_backdrop_breeze {{gtk3_text}};
