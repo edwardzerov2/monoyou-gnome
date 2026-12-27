@@ -176,10 +176,68 @@ fetch() {
     esac
 }
 
+# Resolve the stable release through GitHub's download redirect, without the
+# unauthenticated REST API. Pin the manifest and all packages to that tag.
+paired_manifest() {
+    local tag=$1 file="$work/gnome-$1-SHA256SUMS"
+    [[ -f $file ]] && return 0
+    fetch "https://github.com/$owner/monoyou-gnome/releases/download/$tag/SHA256SUMS" "$file.tmp" || return $?
+    if ! python3 - "$file.tmp" "${colors[@]}" <<'MANIFEST'
+import re, sys
+from pathlib import Path
+expected = {f"monoyou-gnome-{color}.tar.gz" for color in sys.argv[2:]}
+seen = set()
+for line in Path(sys.argv[1]).read_text().splitlines():
+    m = re.fullmatch(r"([0-9a-f]{64}) [ *](monoyou-gnome-[a-z]+\.tar\.gz)", line)
+    if not m or m[2] not in expected or m[2] in seen:
+        sys.exit("Invalid GNOME checksum manifest")
+    seen.add(m[2])
+if seen != expected:
+    sys.exit("Incomplete GNOME checksum manifest")
+MANIFEST
+    then
+        fail 'Invalid GNOME checksum manifest.'
+        return 1
+    fi
+    mv -- "$file.tmp" "$file"
+}
+
+paired_latest() {
+    local url="https://github.com/$owner/monoyou-gnome/releases/latest/download/SHA256SUMS"
+    local response status redirect prefix="https://github.com/$owner/monoyou-gnome/releases/download/"
+    response=$(curl -sS --proto '=https' --retry 2 --connect-timeout 10 --max-time 120 -o /dev/null -w '%{http_code} %{redirect_url}' "$url") || return 1
+    status=${response%% *}
+    redirect=${response#* }
+    case $status in
+        301|302|303|307|308)
+            [[ $redirect == "$prefix"*/SHA256SUMS ]] || { fail 'Unexpected GNOME release redirect.'; return 1; }
+            latest=${redirect#"$prefix"}
+            latest=${latest%/SHA256SUMS}
+            [[ $latest =~ $version_pattern && $latest =~ ^v?2\. ]] || { fail 'Unsupported GNOME release tag.'; return 1; }
+            paired_manifest "$latest" || { fail 'Could not validate the current release manifest.'; return 1; }
+            ;;
+        404) return 4 ;; # A pre-pair release may not ship a manifest.
+        *) fail "GitHub returned HTTP $status while resolving GNOME release." ;;
+    esac
+}
+
 release() {
     local project=$1 tag api="https://api.github.com/repos/$owner/monoyou-$1/releases/latest"
+    if [[ $project == gnome && ( $kind == gtk || $kind == shell ) && $variant =~ ^(cold|neutral|warm)$ ]]; then
+        latest=v1.0.0
+        return 0
+    fi
     if [[ ! ${latest_tags[$project]+cached} ]]; then
         latest_tags[$project]=
+        if [[ $project == gnome ]]; then
+            local code=0
+            paired_latest || code=$?
+            case $code in
+                0) latest_tags[$project]=$latest; return 0 ;;
+                4) ;; # Only an absent manifest permits legacy metadata lookup.
+                *) return "$code" ;;
+            esac
+        fi
         if fetch "$api" "$work/latest-$project"; then
             tag=$(sed -nE 's/^[[:space:]]*"tag_name":[[:space:]]*"(v?[0-9]+\.[0-9]+\.[0-9]+)"[[:space:]]*,?[[:space:]]*$/\1/p' "$work/latest-$project")
             if [[ $tag =~ $version_pattern ]]; then latest_tags[$project]=$tag; fi
@@ -262,16 +320,25 @@ release_metadata() {
 }
 
 package() {
-    local package_name code archive metadata digest= layout= candidate=
+    local package_name code archive metadata digest= layout= candidate= manifest=
     if [[ $repo == gnome && ( $1 == v2.* || $1 == 2.* ) ]]; then
-        release_metadata "$repo" "$1" || return $?
+        if paired_manifest "$1"; then
+            manifest="$work/gnome-$1-SHA256SUMS"
+        else
+            code=$?
+            [[ $code == 4 ]] || return "$code"
+            release_metadata "$repo" "$1" || return $?
+        fi
     fi
     case $kind in
         gtk|shell)
             case $variant in
                 helius-*|luna-*)
                     candidate="monoyou-gnome-${variant#*-}"
-                    package_name=$(python3 - "$metadata" "$candidate" "monoyou-gnome-${variant%%-*}" <<'SELECT'
+                    if [[ -n $manifest ]]; then
+                        package_name=$candidate
+                    else
+                        package_name=$(python3 - "$metadata" "$candidate" "monoyou-gnome-${variant%%-*}" <<'SELECT'
 import json, sys
 with open(sys.argv[1]) as f:
     release = json.load(f)
@@ -287,7 +354,8 @@ for name in sys.argv[2:]:
 else:
     sys.exit(4)
 SELECT
-                    ) || return $?
+                        ) || return $?
+                    fi
                     if [[ $package_name == "$candidate" ]]; then layout=pair; else layout=mode; fi ;;
                 *) package_name="monoyou-gnome-${variant^}-$1" ;;
             esac ;;
@@ -302,7 +370,10 @@ SELECT
     archive="$work/$repo-$1-$package_name.tar.gz"
     unpacked="${archive%.tar.gz}"
     [[ ! -d $unpacked ]] || return 0
-    if [[ -n $metadata ]]; then
+    if [[ -n $manifest ]]; then
+        digest=$(awk -v name="$package_name.tar.gz" '$2 == name || $2 == "*"name { print $1 }' "$manifest")
+        [[ $digest =~ ^[0-9a-f]{64}$ ]] || { fail "Package not listed in GNOME release: $package_name"; return 4; }
+    elif [[ -n $metadata ]]; then
         digest=$(python3 - "$metadata" "$package_name.tar.gz" <<'VERIFY'
 import json, re, sys
 with open(sys.argv[1]) as f:

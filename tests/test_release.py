@@ -32,6 +32,7 @@ class ReleaseTests(unittest.TestCase):
                             [ROOT/"extensions"/"workspace-preview-borders@monoyou.local"])
         cls.previous_assets = [{"name": p.name, "digest": "sha256:" + hashlib.sha256(p.read_bytes()).hexdigest()}
                                for p in cls.previous.glob("*.tar.gz")]
+        (cls.packages/"SHA256SUMS").write_text("".join(f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n" for p in sorted(cls.packages.glob("*.tar.gz"))))
         cls.assets = [{"name": p.name, "digest": "sha256:" + hashlib.sha256(p.read_bytes()).hexdigest()} for p in cls.packages.glob("*.tar.gz")]
         cls.release = {"tag_name": "v2.0.0", "draft": False, "prerelease": False, "assets": cls.assets}
         cls.bin = cls.root/"bin"
@@ -44,12 +45,22 @@ args=sys.argv[1:]
 url=next(x for x in args if x.startswith('https://'))
 target=args[args.index('-o')+1]
 root=Path(os.environ['FIXTURE_ROOT'])
-if url.endswith('/releases/latest') or url.endswith('/releases/tags/v2.0.0'):
+if url.endswith('/releases/latest/download/SHA256SUMS'):
+    if (Path(os.environ['PACKAGE_DIR'])/'SHA256SUMS').is_file():
+        print('302 https://github.com/edwardzerov2/monoyou-gnome/releases/download/v2.0.0/SHA256SUMS',end='')
+    else:
+        print('404 ',end='')
+    raise SystemExit(0)
+elif url.endswith('/releases/latest') or url.endswith('/releases/tags/v2.0.0'):
+    if os.environ.get('DENY_API') == '1':
+        print('403',end='')
+        raise SystemExit(0)
     source=Path(os.environ['RELEASE_JSON'])
 elif '/releases/download/v2.0.0/' in url:
     source=Path(os.environ['PACKAGE_DIR'])/url.rsplit('/',1)[-1]
-    with open(os.environ['DOWNLOAD_LOG'], 'a') as log:
-        log.write(source.name + '\\n')
+    if source.name.endswith('.tar.gz'):
+        with open(os.environ['DOWNLOAD_LOG'], 'a') as log:
+            log.write(source.name + '\\n')
     if not source.is_file():
         print('404',end='')
         raise SystemExit(0)
@@ -138,6 +149,7 @@ print('200',end='')
             "monoyou-gnome-helius.tar.gz", "monoyou-gnome-luna.tar.gz"])
 
     def test_single_pair_download(self):
+        self.env["DENY_API"] = "1"
         self.run_install("-c","cobalt")
         self.assertEqual({p.name for p in (self.data/"themes").iterdir()}, {"MonoYou-Helius-Cobalt", "MonoYou-Luna-Cobalt"})
         self.assertEqual((self.work/"downloads").read_text().splitlines(), ["monoyou-gnome-cobalt.tar.gz"])
@@ -148,13 +160,27 @@ print('200',end='')
         self.assertTrue((self.data/"gnome-shell/extensions/workspace-preview-borders@monoyou.local/schemas/gschemas.compiled").is_file())
 
     def test_checksum_failure(self):
-        broken=json.loads(json.dumps(self.release))
-        for asset in broken["assets"]:
-            if "slate" in asset["name"]: asset["digest"]="sha256:"+"0"*64
-        self.meta.write_text(json.dumps(broken,indent=2))
+        import shutil
+        broken = self.work/"packages"
+        shutil.copytree(self.packages, broken)
+        manifest = broken/"SHA256SUMS"
+        lines = manifest.read_text().splitlines()
+        manifest.write_text("\n".join("0"*64 + line[64:] if "slate" in line else line for line in lines)+"\n")
+        self.env["PACKAGE_DIR"] = str(broken)
         result=self.run_install(check=False)
         self.assertNotEqual(result.returncode,0)
         self.assertIn("Checksum mismatch",result.stderr)
+        self.assertFalse((self.data/"themes").exists())
+
+    def test_incomplete_manifest(self):
+        import shutil
+        broken = self.work/"packages"
+        shutil.copytree(self.packages, broken)
+        manifest = broken/"SHA256SUMS"
+        manifest.write_text(manifest.read_text().splitlines()[0]+"\n")
+        self.env["PACKAGE_DIR"] = str(broken)
+        result = self.run_install(check=False)
+        self.assertNotEqual(result.returncode,0)
         self.assertFalse((self.data/"themes").exists())
 
 if __name__ == "__main__":

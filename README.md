@@ -40,7 +40,7 @@ cd monoyou-gnome
 bash install.sh -c cobalt
 ```
 
-Omit filters to install all 18 themes. Use `-t helius` or `-t luna` for one mode, and `--gtk-only` or `--shell-only` to install only that component.
+The installer discovers the current stable release through GitHub's download link, verifies its checksum manifest, and downloads one archive per selected color. It also supports older releases using their release metadata. Omit filters to install all 18 themes. Use `-t helius` or `-t luna` for one mode, and `--gtk-only` or `--shell-only` to install only that component.
 
 ```bash
 bash install.sh -t luna -c cobalt --gtk-only -l
