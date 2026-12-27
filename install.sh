@@ -277,7 +277,11 @@ package() {
     if [[ $repo == gnome && ( $1 == v2.* || $1 == 2.* ) ]]; then
         local metadata="$work/release-$repo-$1.json" digest
         if [[ ! -f $metadata ]]; then
-            fetch "https://api.github.com/repos/$owner/monoyou-$repo/releases/tags/$1" "$metadata" || return 1
+            if [[ ${latest_tags[$repo]:-} == "$1" && -f $work/latest-$repo ]]; then
+                cp -- "$work/latest-$repo" "$metadata" || return 1
+            else
+                fetch "https://api.github.com/repos/$owner/monoyou-$repo/releases/tags/$1" "$metadata" || return 1
+            fi
         fi
         digest=$(python3 - "$metadata" "$package_name.tar.gz" <<'VERIFY'
 import json, re, sys
