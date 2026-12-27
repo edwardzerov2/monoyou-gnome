@@ -42,3 +42,54 @@ jobs:
           compression-level: 0
           if-no-files-found: error
           retention-days: 14
+
+  replace-v2:
+    name: Replace approved v2.0.0 release
+    needs: validate
+    if: github.repository == 'edwardzerov2/monoyou-gnome' && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Replace GNOME v2.0.0 with paired color archives'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Check out sources
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Rebuild and verify release archives
+        run: |
+          python3 build.py --package dist
+          cd dist
+          sha256sum *.tar.gz > SHA256SUMS
+          sha256sum -c SHA256SUMS
+          test "$(find . -maxdepth 1 -name '*.tar.gz' | wc -l)" -eq 9
+          for family in amber amethyst cobalt copper crimson lagoon pine rose slate; do
+            test -s "monoyou-gnome-$family.tar.gz"
+            tar -tzf "monoyou-gnome-$family.tar.gz" > /dev/null
+          done
+
+      - name: Replace only the approved stable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EXPECTED_TAG_SHA: 718f19f571e592131eeca3a6b180c909cfa4931c
+        run: |
+          set -euo pipefail
+          test "$GH_REPO" = edwardzerov2/monoyou-gnome
+          test "$(gh api "repos/$GH_REPO/git/ref/tags/v2.0.0" --jq '.object.sha')" = "$EXPECTED_TAG_SHA"
+          test "$(gh api "repos/$GH_REPO/releases/tags/v2.0.0" --jq '.id == 499698792 and .tag_name == "v2.0.0" and .draft == false and .prerelease == false and .immutable == false')" = true
+          test "$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq '.object.sha')" = "$GITHUB_SHA"
+          cat > /tmp/release-notes.md <<'NOTES'
+          ## MonoYou GNOME 2.0.0
+
+          Nine color-family archives, each with both Helius and Luna themes for GTK 3, GTK 4 and GNOME Shell. Choose an archive by color and extract it into your user theme directory or install using the current managed installer.
+
+          The screenshot-only Workspace Preview Borders extension is not included.
+
+          SHA256SUMS contains checksums for all nine packages.
+          NOTES
+          gh release delete v2.0.0 --cleanup-tag --yes
+          gh release create v2.0.0 --target "$GITHUB_SHA" --title 'MonoYou GNOME 2.0.0' --notes-file /tmp/release-notes.md --latest dist/*.tar.gz dist/SHA256SUMS
+          test "$(gh api "repos/$GH_REPO/git/ref/tags/v2.0.0" --jq '.object.sha')" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GH_REPO/releases/tags/v2.0.0" --jq '.assets | length')" -eq 10

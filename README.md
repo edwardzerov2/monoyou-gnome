@@ -21,11 +21,11 @@ The Workspace Preview Borders extension remains in the source tree but is not in
 
 Download themes from the [Releases](https://github.com/edwardzerov2/monoyou-gnome/releases/latest) page. The installer supports both family-paired archives and the previous per-mode release packages.
 
-Extract the archive you downloaded into your user theme directory for manual installation. The current stable release uses mode names (for example, `monoyou-gnome-luna.tar.gz`); paired builds use family names (for example, `monoyou-gnome-cobalt.tar.gz`).
+Extract the archive you downloaded into your user theme directory for manual installation. Version 2.0.0 uses family names (for example, `monoyou-gnome-cobalt.tar.gz`); each archive contains both Helius and Luna.
 
 ```bash
 mkdir -p "${XDG_DATA_HOME:-$HOME/.local/share}/themes"
-tar -xzf monoyou-gnome-luna.tar.gz -C "${XDG_DATA_HOME:-$HOME/.local/share}/themes"
+tar -xzf monoyou-gnome-cobalt.tar.gz -C "${XDG_DATA_HOME:-$HOME/.local/share}/themes"
 ```
 
 Select GTK themes in GNOME Tweaks. Applying a GNOME Shell theme requires the User Themes extension. Manual extraction and managed installation are separate; do not extract over themes installed by the installer.
