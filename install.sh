@@ -562,8 +562,17 @@ apply_override() {
         local mode=${selected%%-*} color=${selected#*-}
         name="${mode^}-${color^}"
     fi
-    local source="$data/themes/MonoYou-$name-Compact/gtk-4.0"
-    if [[ -L ${source%/*} ]]; then fail "Theme directory is a symbolic link: ${source%/*}"; return 1; fi
+    # Source builds no longer use the Compact suffix. Keep the legacy release
+    # location available for existing installations.
+    local theme_dir="$data/themes/MonoYou-$name-Compact"
+    if [[ $selected == *-* ]]; then
+        theme_dir="$data/themes/MonoYou-$name"
+        if [[ ! -e $theme_dir && ! -L $theme_dir ]]; then
+            theme_dir="$data/themes/MonoYou-$name-Compact"
+        fi
+    fi
+    local source="$theme_dir/gtk-4.0"
+    if [[ -L $theme_dir ]]; then fail "Theme directory is a symbolic link: $theme_dir"; return 1; fi
     override_stage "$source" "$selected" && commit || return 1
     printf 'Applied the %s libadwaita override.\n' "$name"
 }

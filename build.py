@@ -46,7 +46,7 @@ def build_variant(output, mode, color, gtk_only):
         red, green, blue = (int(shade[i:i + 2], 16) for i in (1, 3, 5))
         colors[token] = f"rgba({red}, {green}, {blue}, {opacity})"
 
-    theme = output / f"MonoYou-{mode.title()}-{color.title()}-Compact"
+    theme = output / f"MonoYou-{mode.title()}-{color.title()}"
     for toolkit in GTK_DIRS:
         destination = theme / toolkit
         template = SOURCE / toolkit / "gtk.css"
@@ -85,7 +85,7 @@ def install_local(stage, gtk_only):
         tracked = load_json(registry) if registry.exists() else {}
         kinds = ("gtk",) if gtk_only else ("gtk", "shell")
         for source in stage.iterdir():
-            variant = source.name.removeprefix("MonoYou-").removesuffix("-Compact").lower()
+            variant = source.name.removeprefix("MonoYou-").lower()
             if any(f"{kind}-{variant}" in tracked for kind in kinds):
                 raise ValueError(
                     f"{source.name} is managed by the release installer. "
