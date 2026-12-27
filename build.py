@@ -13,7 +13,8 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 
 ROOT = Path(__file__).resolve().parent
-VARIANTS = ("cold", "neutral", "warm")
+THEMES = ("helius", "luna")
+COLORS = ("amber", "amethyst", "cobalt", "copper", "crimson", "lagoon", "pine", "rose", "slate")
 GTK_DIRS = ("gtk-3.0", "gtk-4.0")
 SOURCE = ROOT / "src"
 TOKEN = re.compile(r"\{\{([a-z0-9_]+)\}\}")
@@ -35,8 +36,9 @@ def render(template, destination, colors):
     destination.write_text(TOKEN.sub(resolve, css), encoding="utf-8")
 
 
-def build_variant(output, variant, gtk_only):
-    colors = load_json(ROOT / "palettes" / f"{variant}.json")
+def build_variant(output, mode, color, gtk_only):
+    colors = load_json(ROOT / "palettes" / mode / f"{color}.json")
+    variant = f"{mode}-{color}"
     for token, (base, opacity) in load_json(SOURCE / "alpha-colors.json").items():
         shade = colors[base]
         if not re.fullmatch(r"#[0-9a-fA-F]{6}", shade):
@@ -44,15 +46,15 @@ def build_variant(output, variant, gtk_only):
         red, green, blue = (int(shade[i:i + 2], 16) for i in (1, 3, 5))
         colors[token] = f"rgba({red}, {green}, {blue}, {opacity})"
 
-    theme = output / f"MonoYou-{variant.title()}-Compact"
+    theme = output / f"MonoYou-{mode.title()}-{color.title()}-Compact"
     for toolkit in GTK_DIRS:
         destination = theme / toolkit
         template = SOURCE / toolkit / "gtk.css"
         shutil.copytree(SOURCE / "assets", destination / "assets")
         if toolkit == "gtk-3.0":
             modes = load_json(SOURCE / toolkit / "modes.json")
-            render(template, destination / "gtk.css", colors | modes["default"])
-            render(template, destination / "gtk-dark.css", colors | modes["dark"])
+            render(template, destination / "gtk.css", colors | modes["dark" if mode == "luna" else "default"])
+            shutil.copyfile(destination / "gtk.css", destination / "gtk-dark.css")
         else:
             render(template, destination / "gtk.css", colors)
             shutil.copyfile(destination / "gtk.css", destination / "gtk-dark.css")
@@ -83,13 +85,13 @@ def install_local(stage, gtk_only):
         tracked = load_json(registry) if registry.exists() else {}
         kinds = ("gtk",) if gtk_only else ("gtk", "shell")
         for source in stage.iterdir():
-            variant = source.name.split("-")[1].lower()
+            variant = source.name.removeprefix("MonoYou-").removesuffix("-Compact").lower()
             if any(f"{kind}-{variant}" in tracked for kind in kinds):
                 raise ValueError(
                     f"{source.name} is managed by the release installer. "
                     "Use separate XDG data and state directories for local builds."
                 )
-            if not registry.exists() and (target / source.name / ".monoyou-version").is_file():
+            if (target / source.name / ".monoyou-version").is_file():
                 raise ValueError(f"{source.name} has a release version marker.")
         install_themes(stage, target)
     return target
@@ -136,22 +138,27 @@ def install_themes(stage, target):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--variant", choices=(*VARIANTS, "all"), default="all")
+    parser.add_argument("-t", "--theme", type=str.lower, choices=(*THEMES, "all"), default="all",
+                        help="Select a theme mode (default: all).")
+    parser.add_argument("-c", "--color", type=str.lower, choices=(*COLORS, "all"), default="all",
+                        help="Select a color family (default: all).")
     parser.add_argument("--gtk-only", action="store_true")
     target = parser.add_mutually_exclusive_group(required=True)
     target.add_argument("--zip", type=Path, metavar="FILE")
     target.add_argument("--directory", type=Path, metavar="DIR")
     target.add_argument("--install", action="store_true", help="Install the build into the user theme directory.")
     args = parser.parse_args()
-    variants = VARIANTS if args.variant == "all" else (args.variant,)
+    themes = THEMES if args.theme == "all" else (args.theme,)
+    colors = COLORS if args.color == "all" else (args.color,)
     destination = None if args.install else (args.zip or args.directory).absolute()
     if destination:
         destination.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix=".monoyou-build-", dir=destination.parent if destination else None) as temp:
         stage = Path(temp) / "themes"
         stage.mkdir()
-        for variant in variants:
-            build_variant(stage, variant, args.gtk_only)
+        for mode in themes:
+            for color in colors:
+                build_variant(stage, mode, color, args.gtk_only)
         if args.install:
             destination = install_local(stage, args.gtk_only)
         elif args.zip:

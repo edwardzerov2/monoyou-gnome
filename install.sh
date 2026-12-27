@@ -557,10 +557,15 @@ choose_variant() {
 
 apply_override() {
     local selected=$1
-    local source="$data/themes/MonoYou-${selected^}-Compact/gtk-4.0"
+    local name=${selected^}
+    if [[ $selected == *-* ]]; then
+        local mode=${selected%%-*} color=${selected#*-}
+        name="${mode^}-${color^}"
+    fi
+    local source="$data/themes/MonoYou-$name-Compact/gtk-4.0"
     if [[ -L ${source%/*} ]]; then fail "Theme directory is a symbolic link: ${source%/*}"; return 1; fi
     override_stage "$source" "$selected" && commit || return 1
-    printf 'Applied the %s libadwaita override.\n' "${selected^}"
+    printf 'Applied the %s libadwaita override.\n' "$name"
 }
 
 interactive() {
@@ -619,7 +624,7 @@ main() {
                 '  install.sh' \
                 '  install.sh --inventory' \
                 '  install.sh --operate ACTION COMPONENT [...]' \
-                '  install.sh --override VARIANT|restore' \
+                '  install.sh --override VARIANT|THEME-COLOR|restore' \
                 '' \
                 'Actions:' \
                 '  install, update, repair, uninstall' \
@@ -648,7 +653,15 @@ main() {
             load_state
             run_operations "${@:2}" ;;
         --override)
-            case ${2:-} in cold|neutral|warm|restore) ;; *) fail 'Invalid override variant.'; exit 1 ;; esac
+            case ${2:-} in
+                cold|neutral|warm|restore) ;;
+                helius-*|luna-*)
+                    case ${2#*-} in
+                        amber|amethyst|cobalt|copper|crimson|lagoon|pine|rose|slate) ;;
+                        *) fail 'Invalid override color.'; exit 1 ;;
+                    esac ;;
+                *) fail 'Invalid override variant.'; exit 1 ;;
+            esac
             begin_transaction
             if [[ $2 == restore ]]; then restore_override; else apply_override "$2"; fi ;;
         *) fail 'Unknown option. See --help.' ;;

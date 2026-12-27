@@ -3,23 +3,34 @@ set -euo pipefail
 
 usage() {
     printf '%s\n' \
-        'Usage: ./setup.sh [-t|--theme cold|neutral|warm|all] [-l|--libadwaita] [--gtk-only]' \
+        'Usage: ./setup.sh [-t|--theme helius|luna|all] [-c|--color COLOR|all] [-l|--libadwaita] [--gtk-only]' \
         'Build and install GTK and GNOME Shell themes from source.' \
-        'The default is all three variants. Libadwaita requires one explicit variant.'
+        'Colors: amber, amethyst, cobalt, copper, crimson, lagoon, pine, rose, slate.' \
+        'The default is all 18 combinations. Libadwaita requires one explicit theme and color.'
 }
 
-variant=all
+theme=all
+color=all
 libadwaita=false
 build_options=()
 while (( $# )); do
     case $1 in
-        -t|--t|-theme|--theme|--variant)
+        -t|--theme)
             if (( $# < 2 )); then
-                printf 'Missing theme variant.\n' >&2
+                printf 'Missing theme.\n' >&2
                 usage >&2
                 exit 2
             fi
-            variant=${2,,}
+            theme=${2,,}
+            shift
+            ;;
+        -c|--color)
+            if (( $# < 2 )); then
+                printf 'Missing color.\n' >&2
+                usage >&2
+                exit 2
+            fi
+            color=${2,,}
             shift
             ;;
         -l|--l|-libadwaita|--libadwaita) libadwaita=true ;;
@@ -30,17 +41,21 @@ while (( $# )); do
     shift
 done
 
-case $variant in
-    cold|neutral|warm|all) ;;
-    *) printf 'Invalid theme variant: %s\n' "$variant" >&2; usage >&2; exit 2 ;;
+case $theme in
+    helius|luna|all) ;;
+    *) printf 'Invalid theme: %s\n' "$theme" >&2; usage >&2; exit 2 ;;
 esac
-if [[ $libadwaita == true && $variant == all ]]; then
-    printf 'Libadwaita requires a single theme variant. Use -t cold, -t neutral, or -t warm.\n' >&2
+case $color in
+    amber|amethyst|cobalt|copper|crimson|lagoon|pine|rose|slate|all) ;;
+    *) printf 'Invalid color: %s\n' "$color" >&2; usage >&2; exit 2 ;;
+esac
+if [[ $libadwaita == true && ( $theme == all || $color == all ) ]]; then
+    printf 'Libadwaita requires one theme and color, e.g. -t luna -c cobalt.\n' >&2
     exit 2
 fi
 
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-python3 "$root/build.py" --install --variant "$variant" "${build_options[@]}"
+python3 "$root/build.py" --install --theme "$theme" --color "$color" "${build_options[@]}"
 if [[ $libadwaita == true ]]; then
-    bash "$root/install.sh" --override "$variant"
+    bash "$root/install.sh" --override "$theme-$color"
 fi

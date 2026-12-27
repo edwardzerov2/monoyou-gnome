@@ -48,6 +48,5 @@
   "island1": "#151317",
   "island2": "#110F13",
   "window_control_hover": "#6D6875",
-  "window_control_pressed": "#5B5662",
-  "window_control_fg": "#CECAD2"
+  "window_control_pressed": "#5B5662"
 }
