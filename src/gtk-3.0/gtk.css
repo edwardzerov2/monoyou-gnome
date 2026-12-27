@@ -5,6 +5,9 @@
 @define-color monoyou_step5 {{step5}};
 @define-color monoyou_step6 {{step6}};
 @define-color monoyou_overlay2 {{overlay2}};
+@define-color monoyou_window_control_hover {{window_control_hover}};
+@define-color monoyou_window_control_pressed {{window_control_pressed}};
+@define-color monoyou_window_control_fg {{window_control_fg}};
 
 @define-color borders_breeze {{gtk3_border}};
 @define-color content_view_bg_breeze {{base}};
@@ -739,35 +742,21 @@ button.titlebutton:hover,
 button.titlebutton:hover:backdrop,
 windowcontrols > button.image-button:hover,
 windowcontrols > button.image-button:hover:backdrop {
-  color: @theme_titlebar_background_breeze;
-  background-color: @monoyou_step4;
-  box-shadow: none;
-}
-
-button.titlebutton.close:hover,
-button.titlebutton.close:hover:backdrop,
-windowcontrols > button.image-button.close:hover,
-windowcontrols > button.image-button.close:hover:backdrop {
-  color: @theme_titlebar_background_breeze;
-  background-color: @monoyou_step6;
+  color: @monoyou_window_control_fg;
+  background-color: @monoyou_window_control_hover;
   box-shadow: none;
 }
 
 button.titlebutton:active,
+button.titlebutton:active:hover,
 button.titlebutton:active:backdrop,
+button.titlebutton:active:hover:backdrop,
 windowcontrols > button.image-button:active,
-windowcontrols > button.image-button:active:backdrop {
-  color: @theme_titlebar_background_breeze;
-  background-color: @monoyou_step3;
-  box-shadow: none;
-}
-
-button.titlebutton.close:active,
-button.titlebutton.close:active:backdrop,
-windowcontrols > button.image-button.close:active,
-windowcontrols > button.image-button.close:active:backdrop {
-  color: @theme_titlebar_background_breeze;
-  background-color: @monoyou_step5;
+windowcontrols > button.image-button:active:hover,
+windowcontrols > button.image-button:active:backdrop,
+windowcontrols > button.image-button:active:hover:backdrop {
+  color: @monoyou_window_control_fg;
+  background-color: @monoyou_window_control_pressed;
   box-shadow: none;
 }
 
