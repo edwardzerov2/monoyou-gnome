@@ -6,7 +6,7 @@ usage() {
         'Usage: ./setup.sh [-t|--theme helius|luna|all] [-c|--color COLOR|all] [-l|--libadwaita] [--gtk-only]' \
         'Build and install GTK and GNOME Shell themes from source.' \
         'Colors: amber, amethyst, cobalt, copper, crimson, lagoon, pine, rose, slate.' \
-        'The default is all 18 combinations. Libadwaita requires one explicit theme and color.'
+        'The default is all 18 combinations. Libadwaita is skipped when either filter is all.'
 }
 
 theme=all
@@ -50,8 +50,8 @@ case $color in
     *) printf 'Invalid color: %s\n' "$color" >&2; usage >&2; exit 2 ;;
 esac
 if [[ $libadwaita == true && ( $theme == all || $color == all ) ]]; then
-    printf 'Libadwaita requires one theme and color, e.g. -t luna -c cobalt.\n' >&2
-    exit 2
+    printf 'Skipping libadwaita: select one theme and color to enable the override.\n' >&2
+    libadwaita=false
 fi
 
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
