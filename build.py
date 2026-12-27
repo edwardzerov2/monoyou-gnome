@@ -158,18 +158,16 @@ def write_archive(destination, roots):
                             archive.addfile(info)
 
 
-def package_all(output):
+def package_all(output, colors=COLORS):
     output.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix=".monoyou-package-", dir=output) as temp:
         work = Path(temp)
-        for mode in THEMES:
-            stage = work / mode
+        for color in colors:
+            stage = work / color
             stage.mkdir()
-            for color in COLORS:
+            for mode in THEMES:
                 build_variant(stage, mode, color, False)
-            write_archive(work / f"monoyou-gnome-{mode}.tar.gz", list(stage.iterdir()))
-        extension = ROOT / "extensions" / "workspace-preview-borders@monoyou.local"
-        write_archive(work / "workspace-preview-borders.tar.gz", [extension])
+            write_archive(work / f"monoyou-gnome-{color}.tar.gz", list(stage.iterdir()))
         for archive in sorted(work.glob("*.tar.gz")):
             archive.replace(output / archive.name)
     return output
@@ -183,15 +181,15 @@ def main():
                         help="Select a color family (default: all).")
     parser.add_argument("--gtk-only", action="store_true")
     target = parser.add_mutually_exclusive_group(required=True)
-    target.add_argument("--package", type=Path, metavar="DIR", help="Create the three release archives.")
+    target.add_argument("--package", type=Path, metavar="DIR", help="Create one paired release archive per color family.")
     target.add_argument("--zip", type=Path, metavar="FILE")
     target.add_argument("--directory", type=Path, metavar="DIR")
     target.add_argument("--install", action="store_true", help="Install the build into the user theme directory.")
     args = parser.parse_args()
     if args.package:
-        if args.theme != "all" or args.color != "all" or args.gtk_only:
-            parser.error("--package requires all themes, all colors and both GTK and Shell.")
-        print(package_all(args.package.absolute()))
+        if args.theme != "all" or args.gtk_only:
+            parser.error("--package requires both modes and both GTK and Shell.")
+        print(package_all(args.package.absolute(), COLORS if args.color == "all" else (args.color,)))
         return
     themes = THEMES if args.theme == "all" else (args.theme,)
     colors = COLORS if args.color == "all" else (args.color,)

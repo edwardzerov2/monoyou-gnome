@@ -249,12 +249,46 @@ safe_tree() {
     done < "$work/links"
 }
 
+release_metadata() {
+    local project=$1 tag=$2
+    metadata="$work/release-$project-$tag.json"
+    if [[ ! -f $metadata ]]; then
+        if [[ ${latest_tags[$project]:-} == "$tag" && -f $work/latest-$project ]]; then
+            cp -- "$work/latest-$project" "$metadata" || return 1
+        else
+            fetch "https://api.github.com/repos/$owner/monoyou-$project/releases/tags/$tag" "$metadata" || return $?
+        fi
+    fi
+}
+
 package() {
-    local package_name code archive
+    local package_name code archive metadata digest= layout= candidate=
+    if [[ $repo == gnome && ( $1 == v2.* || $1 == 2.* ) ]]; then
+        release_metadata "$repo" "$1" || return $?
+    fi
     case $kind in
         gtk|shell)
             case $variant in
-                helius-*|luna-*) package_name="monoyou-gnome-${variant%%-*}" ;;
+                helius-*|luna-*)
+                    candidate="monoyou-gnome-${variant#*-}"
+                    package_name=$(python3 - "$metadata" "$candidate" "monoyou-gnome-${variant%%-*}" <<'SELECT'
+import json, sys
+with open(sys.argv[1]) as f:
+    release = json.load(f)
+if release.get("draft") or release.get("prerelease"):
+    raise SystemExit("Stable release asset missing")
+names = {asset["name"] for asset in release["assets"]}
+# Select the paired archive whenever advertised. Do not mask a broken
+# pair by falling back to the older per-mode layout.
+for name in sys.argv[2:]:
+    if name + ".tar.gz" in names:
+        print(name)
+        break
+else:
+    sys.exit(4)
+SELECT
+                    ) || return $?
+                    if [[ $package_name == "$candidate" ]]; then layout=pair; else layout=mode; fi ;;
                 *) package_name="monoyou-gnome-${variant^}-$1" ;;
             esac ;;
         folders|cursors|semantic) package_name="monoyou-$repo-$1" ;;
@@ -268,26 +302,14 @@ package() {
     archive="$work/$repo-$1-$package_name.tar.gz"
     unpacked="${archive%.tar.gz}"
     [[ ! -d $unpacked ]] || return 0
-    if fetch "https://github.com/$owner/monoyou-$repo/releases/download/$1/$package_name.tar.gz" "$archive"; then
-        :
-    else
-        code=$?
-        return "$code"
-    fi
-    if [[ $repo == gnome && ( $1 == v2.* || $1 == 2.* ) ]]; then
-        local metadata="$work/release-$repo-$1.json" digest
-        if [[ ! -f $metadata ]]; then
-            if [[ ${latest_tags[$repo]:-} == "$1" && -f $work/latest-$repo ]]; then
-                cp -- "$work/latest-$repo" "$metadata" || return 1
-            else
-                fetch "https://api.github.com/repos/$owner/monoyou-$repo/releases/tags/$1" "$metadata" || return 1
-            fi
-        fi
+    if [[ -n $metadata ]]; then
         digest=$(python3 - "$metadata" "$package_name.tar.gz" <<'VERIFY'
 import json, re, sys
 with open(sys.argv[1]) as f:
     release = json.load(f)
 assets = [a for a in release["assets"] if a["name"] == sys.argv[2]]
+if not assets:
+    sys.exit(4)
 if len(assets) != 1 or release.get("draft") or release.get("prerelease"):
     raise SystemExit("Expected stable release asset missing")
 digest = assets[0].get("digest") or ""
@@ -295,17 +317,50 @@ if digest and not re.fullmatch(r"sha256:[a-f0-9]{64}", digest):
     raise SystemExit("Invalid release digest")
 print(digest.removeprefix("sha256:"))
 VERIFY
-        ) || return 1
-        if [[ -n $digest && $(sha256sum "$archive" | cut -d' ' -f1) != "$digest" ]]; then
-            fail "Checksum mismatch: $package_name"
-            return 1
-        fi
+        ) || return $?
+    fi
+    fetch "https://github.com/$owner/monoyou-$repo/releases/download/$1/$package_name.tar.gz" "$archive" || return $?
+    if [[ -n $digest && $(sha256sum "$archive" | cut -d' ' -f1) != "$digest" ]]; then
+        fail "Checksum mismatch: $package_name"
+        return 1
     fi
     if ! validate_archive "$archive"; then fail "Invalid archive: $package_name"; return 1; fi
     mkdir -- "$unpacked" || return 1
     if ! tar -xzf "$archive" --no-same-permissions --no-same-owner -C "$unpacked"; then
         rm -rf -- "$unpacked"
         return 1
+    fi
+    if [[ $layout == pair || $layout == mode ]]; then
+        local root mode_name color_name variant_root
+        local -a expected=() actual=()
+        if [[ $layout == pair ]]; then
+            for mode_name in "${modes[@]}"; do
+                color_name=${variant#*-}
+                expected+=("MonoYou-${mode_name^}-${color_name^}")
+            done
+        else
+            mode_name=${variant%%-*}
+            for color_name in "${colors[@]}"; do
+                expected+=("MonoYou-${mode_name^}-${color_name^}")
+            done
+        fi
+        # Check the complete archive rather than only the chosen directory.
+        mapfile -t actual < <(find "$unpacked" -mindepth 1 -maxdepth 1 -printf '%f\n' | sort)
+        mapfile -t expected < <(printf '%s\n' "${expected[@]}" | sort)
+        if [[ "${actual[*]}" != "${expected[*]}" ]]; then
+            rm -rf -- "$unpacked"
+            fail "Invalid theme archive contents: $package_name"
+            return 1
+        fi
+        for root in "${expected[@]}"; do
+            variant_root="$unpacked/$root"
+            if ! safe_tree "$variant_root" || ! required "$variant_root/gtk-3.0" gtk3 ||
+               ! required "$variant_root/gtk-4.0" gtk4 || ! required "$variant_root/gnome-shell" shell; then
+                rm -rf -- "$unpacked"
+                fail "Incomplete theme: $root"
+                return 1
+            fi
+        done
     fi
 }
 
@@ -705,9 +760,9 @@ install_selection() {
     load_state
     # Download and validate each requested archive before changing installed themes.
     for m in "${selected_modes[@]}"; do
-        describe "gtk-$m-${selected_colors[0]}"
-        release gnome && package "$latest" || return 1
         for c in "${selected_colors[@]}"; do
+            describe "gtk-$m-$c"
+            release gnome && package "$latest" || return 1
             if [[ $profile != shell ]]; then selection+=("gtk-$m-$c"); fi
             if [[ $profile != gtk ]]; then selection+=("shell-$m-$c"); fi
         done

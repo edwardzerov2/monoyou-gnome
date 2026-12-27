@@ -1,3 +1,4 @@
+import build
 import hashlib
 import json
 import os
@@ -19,6 +20,18 @@ class ReleaseTests(unittest.TestCase):
         cls.root = Path(cls.temp.name)
         cls.packages = cls.root / "packages"
         subprocess.run([sys.executable, str(ROOT/"build.py"), "--package", str(cls.packages)], check=True)
+        cls.previous = cls.root/"previous"
+        cls.previous.mkdir()
+        original = cls.root/"original"
+        original.mkdir()
+        subprocess.run([sys.executable, str(ROOT/"build.py"), "--directory", str(original/"themes")], check=True)
+        for mode in ("Helius", "Luna"):
+            build.write_archive(cls.previous/f"monoyou-gnome-{mode.lower()}.tar.gz",
+                                list((original/"themes").glob(f"MonoYou-{mode}-*")))
+        build.write_archive(cls.previous/"workspace-preview-borders.tar.gz",
+                            [ROOT/"extensions"/"workspace-preview-borders@monoyou.local"])
+        cls.previous_assets = [{"name": p.name, "digest": "sha256:" + hashlib.sha256(p.read_bytes()).hexdigest()}
+                               for p in cls.previous.glob("*.tar.gz")]
         cls.assets = [{"name": p.name, "digest": "sha256:" + hashlib.sha256(p.read_bytes()).hexdigest()} for p in cls.packages.glob("*.tar.gz")]
         cls.release = {"tag_name": "v2.0.0", "draft": False, "prerelease": False, "assets": cls.assets}
         cls.bin = cls.root/"bin"
@@ -34,7 +47,12 @@ root=Path(os.environ['FIXTURE_ROOT'])
 if url.endswith('/releases/latest') or url.endswith('/releases/tags/v2.0.0'):
     source=Path(os.environ['RELEASE_JSON'])
 elif '/releases/download/v2.0.0/' in url:
-    source=root/'packages'/url.rsplit('/',1)[-1]
+    source=Path(os.environ['PACKAGE_DIR'])/url.rsplit('/',1)[-1]
+    with open(os.environ['DOWNLOAD_LOG'], 'a') as log:
+        log.write(source.name + '\\n')
+    if not source.is_file():
+        print('404',end='')
+        raise SystemExit(0)
 else:
     raise SystemExit('Unexpected URL: '+url)
 shutil.copyfile(source,target)
@@ -53,6 +71,7 @@ print('200',end='')
         self.state = self.work/"state"
         self.env = {**os.environ, "PATH": str(self.bin)+os.pathsep+os.environ["PATH"],
                     "FIXTURE_ROOT": str(self.root), "RELEASE_JSON": str(self.meta),
+                    "PACKAGE_DIR": str(self.packages), "DOWNLOAD_LOG": str(self.work/"downloads"),
                     "XDG_DATA_HOME": str(self.data), "XDG_CONFIG_HOME": str(self.config),
                     "XDG_STATE_HOME": str(self.state)}
 
@@ -61,12 +80,14 @@ print('200',end='')
                               check=check, capture_output=True, text=True)
 
     def test_archives(self):
-        for mode in ("Helius","Luna"):
-            with tarfile.open(self.packages/f"monoyou-gnome-{mode.lower()}.tar.gz") as tar:
+        self.assertEqual({p.name for p in self.packages.glob("*.tar.gz")},
+                         {f"monoyou-gnome-{c.lower()}.tar.gz" for c in COLORS})
+        for c in COLORS:
+            with tarfile.open(self.packages/f"monoyou-gnome-{c.lower()}.tar.gz") as tar:
                 names = tar.getnames()
                 self.assertEqual(len(set(names)), len(names))
-                self.assertEqual({n.split("/")[0] for n in names}, {f"MonoYou-{mode}-{c}" for c in COLORS})
-                for c in COLORS:
+                self.assertEqual({n.split("/")[0] for n in names}, {f"MonoYou-{mode}-{c}" for mode in ("Helius","Luna")})
+                for mode in ("Helius","Luna"):
                     theme=f"MonoYou-{mode}-{c}"
                     for name in ("gtk-3.0/gtk.css", "gtk-4.0/gtk.css", "gnome-shell/gnome-shell.css"):
                         contents=tar.extractfile(theme+"/"+name).read().decode()
@@ -105,14 +126,31 @@ print('200',end='')
         self.assertEqual(len(list((self.data/"themes").glob("*/gnome-shell/gnome-shell.css"))),18)
         self.assertFalse(self.config.exists())
 
+    def use_previous_release(self):
+        self.env["PACKAGE_DIR"] = str(self.previous)
+        self.meta.write_text(json.dumps({**self.release, "assets":self.previous_assets}, indent=2))
+
+    def test_previous_mode_release(self):
+        self.use_previous_release()
+        self.run_install("-c","cobalt")
+        self.assertEqual({p.name for p in (self.data/"themes").iterdir()}, {"MonoYou-Helius-Cobalt", "MonoYou-Luna-Cobalt"})
+        self.assertEqual((self.work/"downloads").read_text().splitlines(), [
+            "monoyou-gnome-helius.tar.gz", "monoyou-gnome-luna.tar.gz"])
+
+    def test_single_pair_download(self):
+        self.run_install("-c","cobalt")
+        self.assertEqual({p.name for p in (self.data/"themes").iterdir()}, {"MonoYou-Helius-Cobalt", "MonoYou-Luna-Cobalt"})
+        self.assertEqual((self.work/"downloads").read_text().splitlines(), ["monoyou-gnome-cobalt.tar.gz"])
+
     def test_extension(self):
+        self.use_previous_release()
         self.run_install("--operate","install","borders")
         self.assertTrue((self.data/"gnome-shell/extensions/workspace-preview-borders@monoyou.local/schemas/gschemas.compiled").is_file())
 
     def test_checksum_failure(self):
         broken=json.loads(json.dumps(self.release))
         for asset in broken["assets"]:
-            if "luna" in asset["name"]: asset["digest"]="sha256:"+"0"*64
+            if "slate" in asset["name"]: asset["digest"]="sha256:"+"0"*64
         self.meta.write_text(json.dumps(broken,indent=2))
         result=self.run_install(check=False)
         self.assertNotEqual(result.returncode,0)
