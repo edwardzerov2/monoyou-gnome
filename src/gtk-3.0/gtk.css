@@ -5,6 +5,8 @@
 @define-color monoyou_step5 {{step5}};
 @define-color monoyou_step6 {{step6}};
 @define-color monoyou_overlay2 {{overlay2}};
+@define-color monoyou_island1 {{island1}};
+@define-color monoyou_island2 {{island2}};
 @define-color monoyou_window_control_hover {{window_control_hover}};
 @define-color monoyou_window_control_pressed {{window_control_pressed}};
 
@@ -14,16 +16,16 @@
 @define-color error_color_breeze #d9bfbc;
 @define-color error_color_insensitive_backdrop_breeze #d9bfbc;
 @define-color error_color_insensitive_breeze #d9bfbc;
-@define-color insensitive_base_color_breeze {{base}};
+@define-color insensitive_base_color_breeze @monoyou_island2;
 @define-color insensitive_base_fg_color_breeze {{gtk3_text}};
-@define-color insensitive_bg_color_breeze {{surface0}};
+@define-color insensitive_bg_color_breeze @monoyou_island2;
 @define-color insensitive_borders_breeze {{overlay2}};
 @define-color insensitive_fg_color_breeze {{gtk3_text}};
-@define-color insensitive_selected_bg_color_breeze {{surface0}};
+@define-color insensitive_selected_bg_color_breeze @monoyou_island2;
 @define-color insensitive_selected_fg_color_breeze {{gtk3_text}};
-@define-color insensitive_unfocused_bg_color_breeze {{surface0}};
+@define-color insensitive_unfocused_bg_color_breeze @monoyou_island2;
 @define-color insensitive_unfocused_fg_color_breeze {{gtk3_text}};
-@define-color insensitive_unfocused_selected_bg_color_breeze {{surface0}};
+@define-color insensitive_unfocused_selected_bg_color_breeze @monoyou_island2;
 @define-color insensitive_unfocused_selected_fg_color_breeze {{gtk3_text}};
 @define-color link_color_breeze #bac8da;
 @define-color link_visited_color_breeze #cbc2d6;
@@ -32,11 +34,11 @@
 @define-color success_color_insensitive_backdrop_breeze #b9ccbc;
 @define-color success_color_insensitive_breeze #b9ccbc;
 @define-color theme_base_color_breeze {{base}};
-@define-color theme_bg_color_breeze {{surface0}};
-@define-color theme_button_background_backdrop_breeze {{base}};
-@define-color theme_button_background_backdrop_insensitive_breeze {{base}};
-@define-color theme_button_background_insensitive_breeze {{base}};
-@define-color theme_button_background_normal_breeze {{base}};
+@define-color theme_bg_color_breeze {{base}};
+@define-color theme_button_background_backdrop_breeze @monoyou_island1;
+@define-color theme_button_background_backdrop_insensitive_breeze @monoyou_island2;
+@define-color theme_button_background_insensitive_breeze @monoyou_island2;
+@define-color theme_button_background_normal_breeze @monoyou_island1;
 @define-color theme_button_decoration_focus_backdrop_breeze {{gtk3_accent}};
 @define-color theme_button_decoration_focus_backdrop_insensitive_breeze {{gtk3_accent}};
 @define-color theme_button_decoration_focus_breeze {{gtk3_accent}};
@@ -73,7 +75,7 @@
 @define-color theme_titlebar_foreground_insensitive_backdrop_breeze {{gtk3_text}};
 @define-color theme_titlebar_foreground_insensitive_breeze {{gtk3_text}};
 @define-color theme_unfocused_base_color_breeze {{base}};
-@define-color theme_unfocused_bg_color_breeze {{surface0}};
+@define-color theme_unfocused_bg_color_breeze {{base}};
 @define-color theme_unfocused_fg_color_breeze {{gtk3_text}};
 @define-color theme_unfocused_selected_bg_color_alt_breeze {{gtk3_unfocused_selection}};
 @define-color theme_unfocused_selected_bg_color_breeze {{gtk3_unfocused_selection}};
@@ -122,7 +124,7 @@
 
 .view:backdrop, iconview:backdrop, textview > text:backdrop { color: @theme_unfocused_text_color_breeze; background-color: @theme_unfocused_base_color_breeze; }
 
-.view:backdrop:disabled, iconview:backdrop:disabled, textview > text:backdrop:disabled { color: @theme_unfocused_text_color_breeze; background-color: @theme_unfocused_base_color_breeze; }
+.view:backdrop:disabled, iconview:backdrop:disabled, textview > text:backdrop:disabled { color: @theme_unfocused_text_color_breeze; background-color: @monoyou_island2; }
 
 .view:disabled, iconview:disabled, textview > text:disabled { color: @insensitive_base_fg_color_breeze; background-color: @insensitive_base_color_breeze; }
 
@@ -223,7 +225,7 @@ spinner:checked:disabled { opacity: 0.5; }
 .caption { font-weight: 400; font-size: 82%; }
 
 /**************** Text Entries * */
-spinbutton.vertical entry, spinbutton:not(.vertical), entry { min-height: 30px; padding-left: 6px; padding-right: 6px; border-radius: 8px; transition: all 200ms cubic-bezier(0.25, 0.46, 0.45, 0.94); color: @theme_text_color_breeze; background-color: @theme_base_color_breeze; }
+spinbutton.vertical entry, spinbutton:not(.vertical), entry { min-height: 30px; padding-left: 6px; padding-right: 6px; border-radius: 8px; transition: all 200ms cubic-bezier(0.25, 0.46, 0.45, 0.94); color: @theme_text_color_breeze; background-color: @monoyou_island1; }
 
 spinbutton:not(.vertical) image.left, entry image.left { margin-right: 6px; }
 
@@ -233,15 +235,14 @@ spinbutton.vertical entry > text > block-cursor, spinbutton:not(.vertical) > tex
 
 spinbutton.vertical entry.flat, spinbutton.flat:not(.vertical), entry.flat:focus, entry.flat:backdrop, entry.flat:disabled, entry.flat { min-height: 0; padding: 2px; background-color: transparent; border-radius: 0; }
 
-spinbutton.vertical entry:focus, spinbutton:focus:not(.vertical), entry:focus { background-color: mix(@theme_base_color_breeze, @theme_selected_bg_color_breeze, 0.30); }
+spinbutton.vertical entry:focus, spinbutton:focus:not(.vertical), entry:focus { background-color: mix(@monoyou_island1, @theme_selected_bg_color_breeze, 0.30); }
 
 spinbutton.vertical entry:disabled, spinbutton:disabled:not(.vertical), entry:disabled { color: @insensitive_base_fg_color_breeze; background-color: @insensitive_base_color_breeze; box-shadow: none; }
 
-spinbutton.vertical entry:backdrop, spinbutton:backdrop:not(.vertical), entry:backdrop { color: @theme_unfocused_text_color_breeze; background-color: @theme_unfocused_base_color_breeze; transition: 200ms ease-out; }
+spinbutton.vertical entry:backdrop, spinbutton:backdrop:not(.vertical), entry:backdrop { color: @theme_unfocused_text_color_breeze; background-color: @monoyou_island1; transition: 200ms ease-out; }
 
-spinbutton:backdrop:disabled:not(.vertical), entry:backdrop:disabled { color: @insensitive_unfocused_fg_color_breeze; background-color: @theme_unfocused_base_color_breeze; box-shadow: none; }
+spinbutton:backdrop:disabled:not(.vertical), entry:backdrop:disabled { color: @insensitive_unfocused_fg_color_breeze; background-color: @monoyou_island2; box-shadow: none; }
 
-.view spinbutton.vertical entry, spinbutton.vertical .view entry, .view spinbutton:not(.vertical), iconview spinbutton.vertical entry, spinbutton.vertical iconview entry, iconview spinbutton:not(.vertical), row spinbutton.vertical entry, spinbutton.vertical row entry, row spinbutton:not(.vertical), .view entry, iconview entry, row entry { background-color: mix(@theme_text_color_breeze,@theme_base_color_breeze,0.96); }
 
 spinbutton.vertical entry.error, spinbutton.error:not(.vertical), entry.error { color: @error_color_breeze; background-color: alpha(@error_color_breeze,0.2); }
 
@@ -382,13 +383,13 @@ windowcontrols > button.image-button:backdrop, button:backdrop { color: @theme_b
 
 button:backdrop:active, button:backdrop:checked { color: alpha(@theme_button_foreground_active_breeze,0.8); outline-color: alpha(@theme_button_foreground_active_breeze,0.3); background-color: shade(shade(@theme_button_decoration_focus_breeze,0.7),0.8); }
 
-button:backdrop:disabled { color: @theme_button_foreground_backdrop_insensitive_breeze; background-color: alpha(@theme_button_background_insensitive_breeze,0.5); }
+button:backdrop:disabled { color: @theme_button_foreground_backdrop_insensitive_breeze; background-color: @monoyou_island2; }
 
-button:backdrop:disabled:active, button:backdrop:disabled:checked { color: alpha(@theme_button_foreground_active_breeze,0.4); background-color: alpha(shade(@theme_button_decoration_focus_breeze,0.7),0.2); }
+button:backdrop:disabled:active, button:backdrop:disabled:checked { color: alpha(@theme_button_foreground_active_breeze,0.4); background-color: @monoyou_island2; }
 
 windowcontrols > button.image-button:disabled, button:disabled { color: @theme_button_foreground_insensitive_breeze; background-color: @theme_button_background_insensitive_breeze; }
 
-button:disabled:active, button:disabled:checked { color: alpha(@theme_button_foreground_active_breeze,0.5); background-color: alpha(shade(@theme_button_decoration_focus_breeze,0.7),0.2); }
+button:disabled:active, button:disabled:checked { color: alpha(@theme_button_foreground_active_breeze,0.5); background-color: @monoyou_island2; }
 
 windowcontrols > button.image-button, button.image-button { min-width: 26px; padding-left: 2px; padding-right: 2px; }
 
@@ -1499,6 +1500,13 @@ listview, list { color: @theme_text_color_breeze; background-color: @theme_base_
 
 listview:backdrop, list:backdrop { color: @theme_unfocused_text_color_breeze; background-color: @theme_unfocused_base_color_breeze; }
 
+/* Explicit boxed sections use the island; ordinary content views stay base. */
+list.boxed-list, list.boxed-list-separate > row, .card,
+list.boxed-list:backdrop, list.boxed-list-separate > row:backdrop, .card:backdrop { background-color: @monoyou_island1; }
+
+list.boxed-list:disabled, list.boxed-list-separate > row:disabled, .card:disabled,
+list.boxed-list:backdrop:disabled, list.boxed-list-separate > row:backdrop:disabled, .card:backdrop:disabled { background-color: @monoyou_island2; }
+
 listview > row, list > row { border-radius: 8px; margin: 4px; margin-bottom: 0; padding: 0; min-height: 0; }
 
 listview > row.expander, list > row.expander { padding: 0px; }
@@ -2086,7 +2094,7 @@ switch:backdrop:checked:not(:disabled) slider { background-color: @monoyou_step5
 switch:disabled slider, switch:backdrop:disabled slider { background-color: @monoyou_step1; }
 
 /* MonoYou dialog response roles and interaction states. */
-@define-color monoyou_dialog_secondary {{surface2}};
+@define-color monoyou_dialog_secondary @monoyou_island1;
 
 window.dialog.message .dialog-action-area > button,
 messagedialog .dialog-action-area > button {

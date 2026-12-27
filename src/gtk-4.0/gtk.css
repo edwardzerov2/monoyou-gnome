@@ -5,6 +5,8 @@
 @define-color monoyou_step5 {{step5}};
 @define-color monoyou_step6 {{step6}};
 @define-color monoyou_overlay2 {{overlay2}};
+@define-color monoyou_island1 {{island1}};
+@define-color monoyou_island2 {{island2}};
 @define-color monoyou_window_control_hover {{window_control_hover}};
 @define-color monoyou_window_control_pressed {{window_control_pressed}};
 
@@ -28,16 +30,16 @@ undershoot.top, undershoot.bottom, undershoot.left, undershoot.right { backgroun
 @define-color error_color_breeze #D9BFBC;
 @define-color error_color_insensitive_backdrop_breeze #594442;
 @define-color error_color_insensitive_breeze #594442;
-@define-color insensitive_base_color_breeze {{base}};
+@define-color insensitive_base_color_breeze @monoyou_island2;
 @define-color insensitive_base_fg_color_breeze {{step2}};
-@define-color insensitive_bg_color_breeze {{surface0}};
+@define-color insensitive_bg_color_breeze @monoyou_island2;
 @define-color insensitive_borders_breeze {{overlay2}};
 @define-color insensitive_fg_color_breeze {{step2}};
-@define-color insensitive_selected_bg_color_breeze {{surface0}};
+@define-color insensitive_selected_bg_color_breeze @monoyou_island2;
 @define-color insensitive_selected_fg_color_breeze {{step2}};
-@define-color insensitive_unfocused_bg_color_breeze {{surface0}};
+@define-color insensitive_unfocused_bg_color_breeze @monoyou_island2;
 @define-color insensitive_unfocused_fg_color_breeze {{step2}};
-@define-color insensitive_unfocused_selected_bg_color_breeze {{surface0}};
+@define-color insensitive_unfocused_selected_bg_color_breeze @monoyou_island2;
 @define-color insensitive_unfocused_selected_fg_color_breeze {{step2}};
 @define-color link_color_breeze #BAC8DA;
 @define-color link_visited_color_breeze #CBC2D6;
@@ -46,11 +48,11 @@ undershoot.top, undershoot.bottom, undershoot.left, undershoot.right { backgroun
 @define-color success_color_insensitive_backdrop_breeze #3F4F42;
 @define-color success_color_insensitive_breeze #3F4F42;
 @define-color theme_base_color_breeze {{base}};
-@define-color theme_bg_color_breeze {{surface0}};
-@define-color theme_button_background_backdrop_breeze {{base}};
-@define-color theme_button_background_backdrop_insensitive_breeze {{base}};
-@define-color theme_button_background_insensitive_breeze {{base}};
-@define-color theme_button_background_normal_breeze {{base}};
+@define-color theme_bg_color_breeze {{base}};
+@define-color theme_button_background_backdrop_breeze @monoyou_island1;
+@define-color theme_button_background_backdrop_insensitive_breeze @monoyou_island2;
+@define-color theme_button_background_insensitive_breeze @monoyou_island2;
+@define-color theme_button_background_normal_breeze @monoyou_island1;
 @define-color theme_button_decoration_focus_backdrop_breeze {{overlay2}};
 @define-color theme_button_decoration_focus_backdrop_insensitive_breeze {{overlay2}};
 @define-color theme_button_decoration_focus_breeze {{accent}};
@@ -87,7 +89,7 @@ undershoot.top, undershoot.bottom, undershoot.left, undershoot.right { backgroun
 @define-color theme_titlebar_foreground_insensitive_backdrop_breeze {{step2}};
 @define-color theme_titlebar_foreground_insensitive_breeze {{step2}};
 @define-color theme_unfocused_base_color_breeze {{base}};
-@define-color theme_unfocused_bg_color_breeze {{surface0}};
+@define-color theme_unfocused_bg_color_breeze {{base}};
 @define-color theme_unfocused_fg_color_breeze {{subtext}};
 @define-color theme_unfocused_selected_bg_color_alt_breeze {{overlay2}};
 @define-color theme_unfocused_selected_bg_color_breeze {{overlay2}};
@@ -147,7 +149,7 @@ picture:disabled { opacity: 0.5; }
 
 .view:backdrop, iconview:backdrop, dialog-host > dialog.view sheet:backdrop, textview > text:backdrop { color: @theme_unfocused_text_color_breeze; background-color: @theme_unfocused_base_color_breeze; }
 
-.view:backdrop:disabled, iconview:backdrop:disabled, dialog-host > dialog.view sheet:backdrop:disabled, textview > text:backdrop:disabled { color: @theme_unfocused_text_color_breeze; background-color: @theme_unfocused_base_color_breeze; }
+.view:backdrop:disabled, iconview:backdrop:disabled, dialog-host > dialog.view sheet:backdrop:disabled, textview > text:backdrop:disabled { color: @theme_unfocused_text_color_breeze; background-color: @monoyou_island2; }
 
 .view:disabled, iconview:disabled, dialog-host > dialog.view sheet:disabled, textview > text:disabled { color: @insensitive_base_fg_color_breeze; background-color: @insensitive_base_color_breeze; }
 
@@ -272,7 +274,7 @@ spinner:checked:disabled { opacity: 0.5; }
 .caption { font-weight: 400; font-size: 82%; line-height: 140%; }
 
 /**************** Text Entries * */
-spinbutton.vertical text, spinbutton:not(.vertical), entry { min-height: 30px; padding-left: 6px; padding-right: 6px; border-radius: 8px; border-spacing: 4px; transition: all 200ms cubic-bezier(0.25, 0.46, 0.45, 0.94); color: @theme_text_color_breeze; background-color: @theme_base_color_breeze; }
+spinbutton.vertical text, spinbutton:not(.vertical), entry { min-height: 30px; padding-left: 6px; padding-right: 6px; border-radius: 8px; border-spacing: 4px; transition: all 200ms cubic-bezier(0.25, 0.46, 0.45, 0.94); color: @theme_text_color_breeze; background-color: @monoyou_island1; }
 
 spinbutton.vertical text image.left, spinbutton:not(.vertical) image.left, entry image.left { margin-right: 6px; }
 
@@ -282,7 +284,7 @@ spinbutton.vertical text > text > block-cursor, spinbutton:not(.vertical) > text
 
 spinbutton.vertical text.flat, spinbutton.flat:not(.vertical), entry.flat:focus, entry.flat:focus-within, entry.flat:backdrop, entry.flat:disabled, entry.flat { min-height: 0; padding: 2px; background-color: transparent; border-radius: 0; }
 
-spinbutton.vertical text:focus-within, spinbutton:focus-within:not(.vertical), entry:focus-within { background-color: color-mix(in srgb, @theme_selected_bg_color_breeze 30%, @theme_base_color_breeze); }
+spinbutton.vertical text:focus-within, spinbutton:focus-within:not(.vertical), entry:focus-within { background-color: color-mix(in srgb, @theme_selected_bg_color_breeze 30%, @monoyou_island1); }
 
 spinbutton.vertical text.flat:focus-within, spinbutton.flat:focus-within:not(.vertical), entry.flat:focus-within { background-color: transparent; }
 
@@ -290,15 +292,14 @@ spinbutton.vertical text:focus-within > placeholder, spinbutton:focus-within:not
 
 spinbutton.vertical text:disabled, spinbutton:disabled:not(.vertical), entry:disabled { color: @insensitive_base_fg_color_breeze; background-color: @insensitive_base_color_breeze; box-shadow: none; }
 
-spinbutton.vertical text:backdrop, spinbutton:backdrop:not(.vertical), entry:backdrop { color: @theme_unfocused_text_color_breeze; background-color: @theme_unfocused_base_color_breeze; transition: 200ms ease-out; }
+spinbutton.vertical text:backdrop, spinbutton:backdrop:not(.vertical), entry:backdrop { color: @theme_unfocused_text_color_breeze; background-color: @monoyou_island1; transition: 200ms ease-out; }
 
-spinbutton.vertical text:backdrop:disabled, spinbutton:backdrop:disabled:not(.vertical), entry:backdrop:disabled { color: @insensitive_unfocused_fg_color_breeze; background-color: @theme_unfocused_base_color_breeze; box-shadow: none; }
+spinbutton.vertical text:backdrop:disabled, spinbutton:backdrop:disabled:not(.vertical), entry:backdrop:disabled { color: @insensitive_unfocused_fg_color_breeze; background-color: @monoyou_island2; box-shadow: none; }
 
 spinbutton.vertical text > text > selection, spinbutton:not(.vertical) > text > selection, entry > text > selection { background-color: color-mix(in srgb, @theme_text_color_breeze 20%, transparent); color: transparent; }
 
 spinbutton.vertical text > text > selection:focus-within, spinbutton:not(.vertical) > text > selection:focus-within, entry > text > selection:focus-within { background-color: color-mix(in srgb, @theme_selected_bg_color_breeze 80%, transparent); color: @theme_fg_color_breeze; }
 
-.view spinbutton.vertical text, spinbutton.vertical .view text, .view spinbutton:not(.vertical), iconview spinbutton.vertical text, spinbutton.vertical iconview text, iconview spinbutton:not(.vertical), row spinbutton.vertical text, spinbutton.vertical row text, row spinbutton:not(.vertical), .view entry, iconview entry, row entry { background-color: color-mix(in srgb, @theme_base_color_breeze 96%, @theme_text_color_breeze); }
 
 spinbutton.vertical text.error, spinbutton.error:not(.vertical), entry.error { color: @error_color_breeze; background-color: color-mix(in srgb, @error_color_breeze 20%, transparent); }
 
@@ -437,13 +438,13 @@ row.spin spinbutton > button.image-button.up:backdrop:not(.flat):not(.raised):no
 
 row.spin spinbutton > button.image-button.up:backdrop:active:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque):last-child, row.spin spinbutton > button.image-button.down:backdrop:active:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque), row.spin spinbutton > button.image-button.down:backdrop:active:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque):dir(ltr):last-child, row.spin spinbutton > button.image-button.down:backdrop:active:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque):dir(rtl):first-child, row.spin spinbutton > button.image-button.up:backdrop:checked:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque):last-child, row.spin spinbutton > button.image-button.down:backdrop:checked:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque), row.spin spinbutton > button.image-button.down:backdrop:checked:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque):dir(ltr):last-child, row.spin spinbutton > button.image-button.down:backdrop:checked:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque):dir(rtl):first-child, button:backdrop:active, button:backdrop:checked { color: color-mix(in srgb, @theme_button_foreground_active_breeze 80%, transparent); outline-color: color-mix(in srgb, @theme_button_foreground_active_breeze 30%, transparent); background-color: hsl(from hsl(from @theme_button_decoration_focus_breeze h calc(s * 0.7) calc(l * 0.7)) h calc(s * 0.8) calc(l * 0.8)); }
 
-row.spin spinbutton > button.image-button.up:backdrop:disabled:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque):last-child, row.spin spinbutton > button.image-button.down:backdrop:disabled:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque), row.spin spinbutton > button.image-button.down:backdrop:disabled:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque):dir(ltr):last-child, row.spin spinbutton > button.image-button.down:backdrop:disabled:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque):dir(rtl):first-child, button:backdrop:disabled { color: @theme_button_foreground_backdrop_insensitive_breeze; background-color: color-mix(in srgb, @theme_button_background_insensitive_breeze 50%, transparent); }
+row.spin spinbutton > button.image-button.up:backdrop:disabled:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque):last-child, row.spin spinbutton > button.image-button.down:backdrop:disabled:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque), row.spin spinbutton > button.image-button.down:backdrop:disabled:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque):dir(ltr):last-child, row.spin spinbutton > button.image-button.down:backdrop:disabled:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque):dir(rtl):first-child, button:backdrop:disabled { color: @theme_button_foreground_backdrop_insensitive_breeze; background-color: @monoyou_island2; }
 
-row.spin spinbutton > button.image-button.up:backdrop:disabled:active:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque):last-child, row.spin spinbutton > button.image-button.down:backdrop:disabled:active:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque), row.spin spinbutton > button.image-button.up:backdrop:disabled:checked:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque):last-child, row.spin spinbutton > button.image-button.down:backdrop:disabled:checked:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque), button:backdrop:disabled:active, button:backdrop:disabled:checked { color: color-mix(in srgb, @theme_button_foreground_active_breeze 40%, transparent); background-color: color-mix(in srgb, hsl(from @theme_button_decoration_focus_breeze h calc(s * 0.7) calc(l * 0.7)) 20%, transparent); }
+row.spin spinbutton > button.image-button.up:backdrop:disabled:active:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque):last-child, row.spin spinbutton > button.image-button.down:backdrop:disabled:active:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque), row.spin spinbutton > button.image-button.up:backdrop:disabled:checked:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque):last-child, row.spin spinbutton > button.image-button.down:backdrop:disabled:checked:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque), button:backdrop:disabled:active, button:backdrop:disabled:checked { color: color-mix(in srgb, @theme_button_foreground_active_breeze 40%, transparent); background-color: @monoyou_island2; }
 
 row.spin spinbutton > button.image-button.up:disabled:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque):last-child, row.spin spinbutton > button.image-button.up:disabled:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque):last-child:dir(ltr), row.spin spinbutton > button.image-button.up:disabled:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque):last-child:dir(rtl):first-child, row.spin spinbutton > button.image-button.down:disabled:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque), row.spin spinbutton > button.image-button.down:disabled:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque):dir(ltr):last-child, row.spin spinbutton > button.image-button.down:disabled:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque):dir(rtl):first-child, windowcontrols > button.image-button:disabled, button:disabled { color: @theme_button_foreground_insensitive_breeze; background-color: @theme_button_background_insensitive_breeze; }
 
-row.spin spinbutton > button.image-button.up:disabled:active:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque):last-child, row.spin spinbutton > button.image-button.down:disabled:active:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque), row.spin spinbutton > button.image-button.down:disabled:active:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque):dir(ltr):last-child, row.spin spinbutton > button.image-button.down:disabled:active:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque):dir(rtl):first-child, row.spin spinbutton > button.image-button.up:disabled:checked:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque):last-child, row.spin spinbutton > button.image-button.down:disabled:checked:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque), row.spin spinbutton > button.image-button.down:disabled:checked:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque):dir(ltr):last-child, row.spin spinbutton > button.image-button.down:disabled:checked:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque):dir(rtl):first-child, button:disabled:active, button:disabled:checked { color: color-mix(in srgb, @theme_button_foreground_active_breeze 50%, transparent); background-color: color-mix(in srgb, hsl(from @theme_button_decoration_focus_breeze h calc(s * 0.7) calc(l * 0.7)) 20%, transparent); }
+row.spin spinbutton > button.image-button.up:disabled:active:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque):last-child, row.spin spinbutton > button.image-button.down:disabled:active:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque), row.spin spinbutton > button.image-button.down:disabled:active:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque):dir(ltr):last-child, row.spin spinbutton > button.image-button.down:disabled:active:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque):dir(rtl):first-child, row.spin spinbutton > button.image-button.up:disabled:checked:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque):last-child, row.spin spinbutton > button.image-button.down:disabled:checked:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque), row.spin spinbutton > button.image-button.down:disabled:checked:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque):dir(ltr):last-child, row.spin spinbutton > button.image-button.down:disabled:checked:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque):dir(rtl):first-child, button:disabled:active, button:disabled:checked { color: color-mix(in srgb, @theme_button_foreground_active_breeze 50%, transparent); background-color: @monoyou_island2; }
 
 row.spin spinbutton > button.image-button.up:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque):last-child, row.spin spinbutton > button.image-button.up:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque):last-child:dir(ltr), row.spin spinbutton > button.image-button.up:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque):last-child:dir(rtl):first-child, row.spin spinbutton > button.image-button.down:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque), row.spin spinbutton > button.image-button.down:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque):dir(ltr):last-child, row.spin spinbutton > button.image-button.down:not(.flat):not(.raised):not(.suggested-action):not(.destructive-action):not(.opaque):dir(rtl):first-child, windowcontrols > button.image-button, button.image-button { min-width: 26px; padding-left: 2px; padding-right: 2px; }
 
@@ -2085,10 +2086,10 @@ menubutton arrow.left { -gtk-icon-source: -gtk-icontheme("pan-start-symbolic"); 
 menubutton arrow.right { -gtk-icon-source: -gtk-icontheme("pan-end-symbolic"); }
 
 @define-color shade_color RGB(0 0 6 / 25%);
-@define-color card_bg_color color-mix(in srgb, @theme_base_color_breeze 70%, transparent);
+@define-color card_bg_color @monoyou_island1;
 @define-color card_fg_color @theme_fg_color_breeze;
 @define-color card_shade_color @theme_bg_color_breeze;
-@define-color backdrop_card_bg_color color-mix(in srgb, @theme_unfocused_base_color_breeze 70%, transparent);
+@define-color backdrop_card_bg_color @monoyou_island1;
 @define-color backdrop_card_fg_color @theme_unfocused_fg_color_breeze;
 @define-color dialog_bg_color @theme_bg_color_breeze;
 @define-color dialog_fg_color @theme_fg_color_breeze;
@@ -2097,7 +2098,7 @@ menubutton arrow.right { -gtk-icon-source: -gtk-icontheme("pan-end-symbolic"); }
 @define-color sidebar_shade_color RGB(0 0 6 / 25%);
 @define-color secondary_sidebar_shade_color RGB(0 0 6 / 25%);
 @define-color window_bg_color @theme_bg_color_breeze;
-:root { --border-color: @borders_breeze; --border-opacity: 15%; --dim-opacity: 55%; --disabled-opacity: 50%; --window-radius: 12px; --accent-color: @theme_selected_bg_color_breeze; --accent-bg-color: var(--accent-color); --destructive-color: @error_color_breeze; --destructive-bg-color: var(--destructive-color); --destructive-fg-color: @theme_base_color_breeze; --success-bg-color: @success_color_breeze; --warning-bg-color: @warning_color_breeze; --error-bg-color: @error_color_breeze; --active-toggle-bg-color: color-mix(in srgb, @theme_fg_color_breeze 15%, transparent); --active-toggle-fg-color: @theme_fg_color_breeze; --shade-color: @shade_color; --card-bg-color: @card_bg_color; --card-fg-color: @card_fg_color; --card-shade-color: @card_shade_color; --backdrop-card-bg-color: @backdrop_card_bg_color; --backdrop-card-fg-color: @backdrop_card_fg_color; --dialog-bg-color: @dialog_bg_color; --dialog-fg-color: @dialog_fg_color; --headerbar-bg-color: @headerbar_bg_color; --headerbar-fg-color: @headerbar_fg_color; --headerbar-backdrop-color: @theme_titlebar_background_backdrop_breeze; --headerbar-backdrop-fg-color: @theme_titlebar_foreground_backdrop_breeze; --headerbar-shade-color: @headerbar_bg_color; --headerbar-darker-shade-color: @headerbar_bg_color; --sidebar-bg-color: @theme_base_color_breeze; --sidebar-fg-color: @theme_fg_color_breeze; --sidebar-border-color: rgba(0,0,0,0.0); --sidebar-backdrop-color: @theme_unfocused_base_color_breeze; --sidebar-shade-color: @sidebar_shade_color; --secondary-sidebar-bg-color: color-mix(in srgb, @theme_bg_color_breeze 50%, @theme_base_color_breeze); --secondary-sidebar-fg-color: var(--sidebar-fg-color); --secondary-sidebar-border-color: rgba(0,0,0,0.0); --secondary-sidebar-backdrop-color: color-mix(in srgb, @theme_unfocused_bg_color_breeze 50%, @theme_unfocused_base_color_breeze); --secondary-sidebar-shade-color: @secondary_sidebar_shade_color; --window-bg-color: @theme_bg_color_breeze; --window-fg-color: @theme_fg_color_breeze; }
+:root { --border-color: @borders_breeze; --border-opacity: 15%; --dim-opacity: 55%; --disabled-opacity: 50%; --window-radius: 12px; --accent-color: @theme_selected_bg_color_breeze; --accent-bg-color: var(--accent-color); --destructive-color: @error_color_breeze; --destructive-bg-color: var(--destructive-color); --destructive-fg-color: @theme_base_color_breeze; --success-bg-color: @success_color_breeze; --warning-bg-color: @warning_color_breeze; --error-bg-color: @error_color_breeze; --active-toggle-bg-color: color-mix(in srgb, @theme_fg_color_breeze 15%, transparent); --active-toggle-fg-color: @theme_fg_color_breeze; --shade-color: @shade_color; --card-bg-color: @card_bg_color; --card-fg-color: @card_fg_color; --card-shade-color: @card_shade_color; --backdrop-card-bg-color: @backdrop_card_bg_color; --backdrop-card-fg-color: @backdrop_card_fg_color; --dialog-bg-color: @dialog_bg_color; --dialog-fg-color: @dialog_fg_color; --headerbar-bg-color: @headerbar_bg_color; --headerbar-fg-color: @headerbar_fg_color; --headerbar-backdrop-color: @theme_titlebar_background_backdrop_breeze; --headerbar-backdrop-fg-color: @theme_titlebar_foreground_backdrop_breeze; --headerbar-shade-color: @headerbar_bg_color; --headerbar-darker-shade-color: @headerbar_bg_color; --sidebar-bg-color: @theme_base_color_breeze; --sidebar-fg-color: @theme_fg_color_breeze; --sidebar-border-color: rgba(0,0,0,0.0); --sidebar-backdrop-color: @theme_unfocused_base_color_breeze; --sidebar-shade-color: @sidebar_shade_color; --secondary-sidebar-bg-color: {{surface0}}; --secondary-sidebar-fg-color: var(--sidebar-fg-color); --secondary-sidebar-border-color: rgba(0,0,0,0.0); --secondary-sidebar-backdrop-color: {{surface0}}; --secondary-sidebar-shade-color: @secondary_sidebar_shade_color; --window-bg-color: @theme_bg_color_breeze; --window-fg-color: @theme_fg_color_breeze; }
 
 :root { --blue-1: #99c1f1; --blue-2: #62a0ea; --blue-3: #3584e4; --blue-4: #1c71d8; --blue-5: #1a5fb4; --green-1: #8ff0a4; --green-2: #57e389; --green-3: #33d17a; --green-4: #2ec27e; --green-5: #26a269; --yellow-1: #f9f06b; --yellow-2: #f8e45c; --yellow-3: #f6d32d; --yellow-4: #f5c211; --yellow-5: #e5a50a; --orange-1: #ffbe6f; --orange-2: #ffa348; --orange-3: #ff7800; --orange-4: #e66100; --orange-5: #c64600; --red-1: #f66151; --red-2: #ed333b; --red-3: #e01b24; --red-4: #c01c28; --red-5: #a51d2d; --purple-1: #dc8add; --purple-2: #c061cb; --purple-3: #9141ac; --purple-4: #813d9c; --purple-5: #613583; --brown-1: #cdab8f; --brown-2: #b5835a; --brown-3: #986a44; --brown-4: #865e3c; --brown-5: #63452c; --light-1: #ffffff; --light-2: #f6f5f4; --light-3: #deddda; --light-4: #c0bfbc; --light-5: #9a9996; --dark-1: #77767b; --dark-2: #5e5c64; --dark-3: #3d3846; --dark-4: #241f31; --dark-5: #000000; }
 
@@ -2646,6 +2647,9 @@ statuspage.spinner > scrolledwindow > viewport > box > clamp > box > .icon:not(:
 list.boxed-list, list.boxed-list-separate > row, .card { background-color: var(--card-bg-color); color: var(--card-fg-color); border-radius: 8px; }
 
 list.boxed-list:backdrop, list.boxed-list-separate > row:backdrop, .card:backdrop { color: var(--backdrop-card-fg-color); background-color: var(--backdrop-card-bg-color); }
+
+list.boxed-list:disabled, list.boxed-list-separate > row:disabled, .card:disabled,
+list.boxed-list:backdrop:disabled, list.boxed-list-separate > row:backdrop:disabled, .card:backdrop:disabled { background-color: @monoyou_island2; }
 
 .osd list.boxed-list, .osd list.boxed-list-separate > row, list.osd.boxed-list, list.boxed-list-separate > row.osd, .osd .card, .card.osd { background-color: color-mix(in srgb, currentColor 7%, transparent); color: @theme_fg_color_breeze; box-shadow: none; }
 
@@ -3513,7 +3517,7 @@ window.nautilus-window:backdrop {
 }
 
 .nautilus-window headerbar .linked > entry:focus-within:not(:backdrop) {
-  background-color: color-mix(in srgb, @theme_selected_bg_color_breeze 30%, @theme_base_color_breeze);
+  background-color: color-mix(in srgb, @theme_selected_bg_color_breeze 30%, @monoyou_island1);
   border-color: transparent;
   box-shadow: none;
   outline: none;
@@ -3548,7 +3552,7 @@ window.nautilus-window .nautilus-list-view columnview > listview > row:selected:
 
 
 /* MonoYou dialog response roles and interaction states. */
-@define-color monoyou_dialog_secondary {{surface2}};
+@define-color monoyou_dialog_secondary @monoyou_island1;
 
 window.dialog.message .dialog-action-area > button,
 messagedialog .dialog-action-area > button,
